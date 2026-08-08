@@ -1,0 +1,9 @@
+node_modules/
+dist/
+artifacts/
+samples/
+*.log
+.DS_Store
+*.dcm
+*.dicom
+.env*
