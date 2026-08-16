@@ -13,9 +13,11 @@
     "test": "node --test tests/*.test.mjs",
     "verify": "node scripts/verify.mjs",
     "browser": "node tests/browser/run.mjs",
-    "format": "prettier --write src tests scripts vite.config.ts"
+    "format": "prettier --write src tests scripts vite.config.ts",
+    "sample": "node scripts/sample.mjs"
   },
   "dependencies": {
+    "dicom-parser": "1.8.21",
     "lucide-react": "1.30.0",
     "react": "19.2.8",
     "react-dom": "19.2.8"
