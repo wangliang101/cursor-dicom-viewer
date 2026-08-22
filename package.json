@@ -17,7 +17,11 @@
     "sample": "node scripts/sample.mjs"
   },
   "dependencies": {
+    "@cornerstonejs/core": "5.8.2",
+    "@cornerstonejs/dicom-image-loader": "5.8.2",
+    "@cornerstonejs/metadata": "5.8.2",
     "dicom-parser": "1.8.21",
+    "events": "3.3.0",
     "lucide-react": "1.30.0",
     "react": "19.2.8",
     "react-dom": "19.2.8"
