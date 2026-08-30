@@ -1,7 +1,8 @@
 import { useRef, useState, useEffect } from 'react'
 import { Layers, PanelLeft, FolderOpen } from 'lucide-react'
 import { Sample } from './Sample.tsx'
-import { makeSlice } from './phantom.ts'
+import { header, type Slice } from './geometry.ts'
+import { makeSlice, makeSeries } from './phantom.ts'
 import { openStack, type Stack } from './engine.ts'
 import { useSize } from './useSize.ts'
 
@@ -11,21 +12,37 @@ export function App() {
     input = useRef<HTMLInputElement>(null)
   const { width, height } = useSize(primary)
   const [left, setLeft] = useState(true)
-  const [files, setFiles] = useState(() => [makeSlice(92)])
+  const [rows, setRows] = useState<Slice[]>([])
   const [session, setSession] = useState<Stack>()
   const [index, setIndex] = useState(0)
   const [error, setError] = useState('')
-  function read(list: File[]) {
-    if (list.length) setFiles([list[0]])
+  async function read(list: File[]) {
+    if (!list.length) return
+    try {
+      const slices = await Promise.all(list.map(header))
+      setRows(slices.sort((a, b) => (a.instance ?? 0) - (b.instance ?? 0)))
+    } catch {
+      setError('解码失败，请重新选择文件')
+    }
   }
   useEffect(() => {
+    void read(makeSeries())
+  }, [])
+  useEffect(() => {
+    if (!rows.length) return
     let active = true
     let current: Stack | undefined
     setSession(undefined)
     setError('')
-    openStack(stack.current!, files, 0, (i) => {
-      if (active) setIndex(i)
-    })
+    openStack(
+      stack.current!,
+      rows.map((s) => s.file),
+      Math.min(rows.length - 1, 77),
+      (i) => {
+        if (active) setIndex(i)
+      },
+      setError,
+    )
       .then((s) => {
         if (!active) return s.dispose()
         current = s
@@ -38,7 +55,9 @@ export function App() {
       active = false
       current?.dispose()
     }
-  }, [files])
+  }, [rows])
+  const row = rows[index]
+  const delta = index && row ? (row.ipp[2] - rows[index - 1].ipp[2]).toFixed(1) : '—'
   return (
     <>
       <header>
@@ -67,7 +86,10 @@ export function App() {
         {left && (
           <aside>
             <h2>序列</h2>
-            <button onClick={() => setFiles([makeSlice(92)])}>合成样片</button>
+            <button onClick={() => read([makeSlice(92)])}>合成样片</button>
+            <button id="numeric" onClick={() => read(makeSeries())}>
+              按实例号（反例）
+            </button>
             <Sample />
           </aside>
         )}
@@ -76,7 +98,17 @@ export function App() {
             <div ref={stack} className="canvas" />
             <div className="caption">CT　原始切片</div>
             <div className="detail">
-              {index + 1} / {files.length}
+              <span id="position">
+                第 {index + 1} / {rows.length} 张　实例号 {row?.instance}　Δ {delta} mm
+              </span>
+              <input
+                aria-label="切片"
+                type="range"
+                min="1"
+                max={rows.length || 1}
+                value={index + 1}
+                onChange={(e) => session?.go(e.target.valueAsNumber - 1)}
+              />
             </div>
           </div>
           {error && <p role="alert">{error}</p>}

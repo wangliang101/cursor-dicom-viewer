@@ -19,6 +19,7 @@ export async function openStack(
   files: File[],
   start: number,
   onPage: (i: number) => void,
+  onError: (message: string) => void,
 ) {
   const bytes = new Uint8Array(await files[start].arrayBuffer())
   const pixel = parser.parseDicom(bytes).elements.x7fe00010
@@ -51,7 +52,37 @@ export async function openStack(
     await first
     resize.observe(el)
     onPage(start)
-    return { dispose, view }
+    let target = start,
+      shown = start,
+      busy = false
+    async function go(i: number) {
+      target = Math.min(ids.length - 1, Math.max(0, Math.round(i)))
+      if (busy) return
+      busy = true
+      try {
+        while (shown !== target && !events.signal.aborted) {
+          const next = target
+          await view.setImageIdIndex(next)
+          if (events.signal.aborted) return
+          view.render()
+          shown = next
+          onPage(shown)
+        }
+      } catch {
+        if (!events.signal.aborted) onError('换片失败，请检查文件')
+      } finally {
+        busy = false
+      }
+    }
+    el.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault()
+        void go(target + Math.sign(e.deltaY))
+      },
+      { passive: false, signal: events.signal },
+    )
+    return { dispose, view, go }
   } catch (e) {
     dispose()
     throw e

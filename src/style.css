@@ -183,3 +183,13 @@ output {
   border-radius: 8px;
   padding: 10px 16px;
 }
+.detail input {
+  display: block;
+  pointer-events: auto;
+  width: min(470px, 72vw);
+  accent-color: var(--hi);
+  margin: 10px 0 0;
+}
+.detail {
+  color: #bad6e1;
+}
