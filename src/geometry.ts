@@ -13,6 +13,9 @@ export type Slice = {
   iop: number[]
   ipp: number[]
   instance?: number
+  description: string
+  localizer: boolean
+  phase: string
   pixelType: string
 }
 
@@ -31,19 +34,24 @@ export async function header(file: File): Promise<Slice> {
     str('00080016') !== CT_STORAGE ||
     str('00080060') !== 'CT' ||
     Number(str('00280008') || 1) !== 1 ||
-    /LOCALIZER|SCOUT/i.test(str('00080008')) ||
+    (!ds.elements.x7fe00010?.hadUndefinedLength &&
+      !!ds.elements.x7fe00010 &&
+      ds.elements.x7fe00010.dataOffset + ds.elements.x7fe00010.length > file.size) ||
     str('00280004') !== 'MONOCHROME2' ||
     us('00280002') !== 1 ||
     us('00280100') !== 16 ||
     !ds.elements.x7fe00010
   )
-    throw Error('请选择经典单帧、16 位 MONOCHROME2 CT，排除定位片、报告和多帧文件。')
+    throw Error('请选择经典单帧、16 位 MONOCHROME2 CT，排除报告和多帧文件。')
   const rows = us('00280010'),
     cols = us('00280011')
   if (!rows || !cols || rows > 1024 || cols > 1024)
     throw Error('无效矩阵或尺寸超过教学限制 1024 × 1024。')
   return {
     file,
+    description: str('0008103e'),
+    localizer: /LOCALIZER|SCOUT/i.test(str('00080008')),
+    phase: str('00200100'),
     study: str('0020000d'),
     series: str('0020000e'),
     frame: str('00200052'),
@@ -81,7 +89,7 @@ export function normal(iop: number[]) {
 }
 
 export function order(input: Slice[]) {
-  if (input.length < 3) throw Error('建体至少选择 3 张切片。单张文件请打开第一课。')
+  if (input.length < 3) throw Error('建体至少选择 3 张切片。当前可用二维浏览。')
   const ref = input[0]
   const ids = new Set<string>()
   for (const s of input) {
@@ -101,6 +109,7 @@ export function order(input: Slice[]) {
       throw Error('缺少或无效的 IPP、IOP 或 Pixel Spacing。')
     normal(s.iop)
     if (
+      s.phase !== ref.phase ||
       s.rows !== ref.rows ||
       s.cols !== ref.cols ||
       s.pixelType !== ref.pixelType ||

@@ -108,9 +108,9 @@ function section(k: number) {
   return pixels
 }
 
-export function makeSlice(k: number) {
+export function makeSlice(k: number, group = 0) {
   if (!Number.isInteger(k) || k < 0 || k >= DEPTH) throw Error('超出体模范围')
-  const instance = uid + '.4.' + (k + 1)
+  const instance = uid + '.4.' + (k + 1) + (group ? '.' + group : '')
   const meta = [
     field(0x00020001, 'OB', new Uint8Array([0, 1])),
     field(0x00020002, 'UI', CT_STORAGE),
@@ -139,7 +139,7 @@ export function makeSlice(k: number) {
       field(0x00080060, 'CS', 'CT'),
       field(0x00080070, 'LO', 'Phantom Lab'),
       field(0x00080090, 'PN', ''),
-      field(0x0008103e, 'LO', 'Synthetic thorax phantom'),
+      field(0x0008103e, 'LO', group ? 'Phantom ' + group : 'Synthetic thorax phantom'),
       field(0x00100010, 'PN', 'SYNTHETIC^PHANTOM'),
       field(0x00100020, 'LO', 'DEMO'),
       field(0x00100030, 'DA', ''),
@@ -148,7 +148,7 @@ export function makeSlice(k: number) {
       field(0x00180060, 'DS', ''),
       field(0x00185100, 'CS', 'HFS'),
       field(0x0020000d, 'UI', uid + '.1'),
-      field(0x0020000e, 'UI', uid + '.2'),
+      field(0x0020000e, 'UI', uid + '.2' + (group ? '.' + group : '')),
       field(0x00200010, 'SH', '1'),
       field(0x00200011, 'IS', '1'),
       field(0x00200012, 'IS', '1'),
