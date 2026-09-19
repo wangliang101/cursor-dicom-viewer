@@ -8,13 +8,11 @@ export default async function ({ loc, wait, shot, assert, txt, loaded }) {
     new File(['abc'], 'bad.txt'),
   ]
   const parts = await Promise.all(
-    files
-      .reverse()
-      .map(async (f, i) => ({
-        name: i + '-' + f.name,
-        mimeType: f.type || 'text/plain',
-        buffer: Buffer.from(await f.arrayBuffer()),
-      })),
+    files.reverse().map(async (f, i) => ({
+      name: i + '-' + f.name,
+      mimeType: f.type || 'text/plain',
+      buffer: Buffer.from(await f.arrayBuffer()),
+    })),
   )
   const input = loc('input[type=file]')
   await input.setInputFiles(parts)
