@@ -9,6 +9,8 @@ import { useSize } from './useSize.ts'
 import { Navigation, WindowControls } from './Controls.tsx'
 import { setWindow, bindNavigation, type MouseTool } from './tools.ts'
 import { standard, type WindowLevel } from './window.ts'
+import { Planes } from './Planes.tsx'
+import { openVolume, type Scene } from './volume.ts'
 const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
@@ -20,7 +22,12 @@ export function App() {
   const [current, setCurrent] = useState<Series>()
   const [notice, setNotice] = useState('')
   const rows = current?.rows ?? EMPTY
+  const [mode, setMode] = useState<'2D' | 'MPR'>('2D')
+  const [scene, setScene] = useState<Scene>()
+  const [progress, setProgress] = useState('')
+  const flat = mode === '2D'
   function select(s: Series) {
+    setMode('2D')
     setError('')
     setCurrent(s)
   }
@@ -58,6 +65,10 @@ export function App() {
     load()
   }, [])
   useEffect(() => {
+    if (!flat) {
+      setSession(undefined)
+      return
+    }
     if (!rows.length) return
     let active = true
     let current: Stack | undefined
@@ -84,7 +95,25 @@ export function App() {
       active = false
       current?.dispose()
     }
-  }, [rows])
+  }, [rows, flat])
+  useEffect(() => {
+    setScene(undefined)
+    if (flat || !current) return
+    setError('')
+    setProgress('准备三面重建')
+    const abort = new AbortController()
+    openVolume(primary.current!, current, abort.signal, setProgress)
+      .then((v) => {
+        if (!abort.signal.aborted) setScene(v)
+      })
+      .catch((e) => {
+        if (!abort.signal.aborted) {
+          setError(e.message)
+          setMode('2D')
+        }
+      })
+    return () => abort.abort()
+  }, [flat, current])
   const [tool, choose] = useState<MouseTool>('调窗')
   const [voi, setVoi] = useState(standard)
   const last = useRef(standard)
@@ -92,24 +121,32 @@ export function App() {
     last.current = w
     setVoi(w)
   }
+  function views() {
+    if (flat) return session && !session.signal.aborted ? [session.view] : []
+    return scene && !scene.signal.aborted ? scene.views : []
+  }
   useEffect(() => {
-    if (!session) return
-    setWindow([session.view], voi)
-  }, [session, voi, index])
+    setWindow(views(), voi)
+  }, [session, scene, voi, index])
   useEffect(() => {
-    if (session)
-      return bindNavigation(
-        session.view,
+    const remove = views().map((v) =>
+      bindNavigation(
+        v,
         tool,
         () => last.current,
         update,
-        () => {},
-      )
-  }, [session, tool])
+        () => scene?.project(),
+      ),
+    )
+    return () => remove.forEach((f) => f())
+  }, [session, scene, tool])
   function reset() {
     update(standard)
-    session?.view.resetCamera()
-    session?.view.render()
+    views().forEach((v) => {
+      v.resetCamera()
+      v.render()
+    })
+    scene?.project()
   }
   const row = rows[index]
   return (
@@ -133,6 +170,10 @@ export function App() {
             e.target.value = ''
           }}
         />
+        <button onClick={() => setMode('2D')}>2D</button>
+        <button disabled={!current?.step} onClick={() => setMode('MPR')}>
+          MPR
+        </button>
         <Navigation tool={tool} choose={choose} reset={reset} />
         <button aria-label="序列栏" aria-pressed={left} onClick={() => setLeft(!left)}>
           <PanelLeft />
@@ -142,33 +183,46 @@ export function App() {
         {left && (
           <Library groups={groups} current={current} select={select} notice={notice} load={load} />
         )}
-        <div ref={primary} id="primary">
-          <div className="pane" id="stack">
-            <div ref={stack} className="canvas" />
-            <div className="caption">CT　原始切片</div>
-            <div className="detail">
-              <span id="position">
-                第 {index + 1} / {rows.length} 张　实例号 {row?.instance}　Δ {delta(rows, index)} mm
-              </span>
-              <input
-                aria-label="切片"
-                type="range"
-                min="1"
-                max={rows.length || 1}
-                value={index + 1}
-                onChange={(e) => session?.go(e.target.valueAsNumber - 1)}
-              />
+        <div ref={primary} id="primary" data-layout={mode}>
+          {flat ? (
+            <div className="pane" id="stack">
+              <div ref={stack} className="canvas" />
+              <div className="caption">CT　原始切片</div>
+              <div className="detail">
+                <span id="position">
+                  第 {index + 1} / {rows.length} 张　实例号 {row?.instance}　Δ {delta(rows, index)}{' '}
+                  mm
+                </span>
+                <input
+                  aria-label="切片"
+                  type="range"
+                  min="1"
+                  max={rows.length || 1}
+                  value={index + 1}
+                  onChange={(e) => session?.go(e.target.valueAsNumber - 1)}
+                />
+              </div>
             </div>
-          </div>
+          ) : (
+            <Planes />
+          )}
           {error && <p role="alert">{error}</p>}
         </div>
         <aside id="inspector">
+          {scene && (
+            <section>
+              <h2>共享体数据</h2>
+              <small id="dims">{scene.volume.dimensions.join(' × ')}</small>
+            </section>
+          )}
           <WindowControls value={voi} onChange={update} />
         </aside>
       </main>
       <footer>
         <strong>仅供教学</strong>
-        <span id="status">{error || (session ? '已就绪' : '解码中…')}</span>
+        <span id="status">
+          {error || ((flat ? session : scene) ? '已就绪' : flat ? '解码中…' : progress)}
+        </span>
         <output id="size">{width && height ? width + ' × ' + height : '等待视口尺寸'}</output>
       </footer>
     </>

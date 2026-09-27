@@ -278,3 +278,9 @@ header button svg {
   height: 21px;
   stroke-width: 1.65;
 }
+#primary[data-layout='MPR'] {
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+}
+[data-layout='MPR'] #axial {
+  grid-row: 1/3;
+}

@@ -82,7 +82,7 @@ export async function openStack(
       },
       { passive: false, signal: events.signal },
     )
-    return { dispose, view, go }
+    return { dispose, view, go, signal: events.signal }
   } catch (e) {
     dispose()
     throw e
