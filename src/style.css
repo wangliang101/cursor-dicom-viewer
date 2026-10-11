@@ -323,3 +323,10 @@ dd {
   font-size: 12px;
   width: 100%;
 }
+#primary[data-layout='MPR + VR'] {
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+}
+#vr .detail {
+  color: var(--muted);
+  font-size: 11px;
+}

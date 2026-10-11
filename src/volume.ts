@@ -14,6 +14,7 @@ import { wadouri } from '@cornerstonejs/dicom-image-loader'
 import { boot, release } from './engine.ts'
 import type { Series } from './catalog.ts'
 
+import { registerVR } from './vr.ts'
 export const planes = ['axial', 'coronal', 'sagittal'] as const
 export type Plane = (typeof planes)[number]
 export type Point = Types.Point3
@@ -42,6 +43,7 @@ export async function openVolume(
   onProbe: (p: Probe) => void,
 ) {
   boot()
+  registerVR()
   if (!series.step || getShouldUseCPURendering()) throw Error('重建需要规则序列和 WebGL 2')
   const key = crypto.randomUUID(),
     volumeId = 'local:' + key
@@ -151,6 +153,7 @@ export async function openVolume(
     signal.addEventListener('abort', dispose, { once: true })
     return {
       views,
+      engine,
       ortho,
       locate,
       pick,

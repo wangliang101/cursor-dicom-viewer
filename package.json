@@ -20,6 +20,8 @@
     "@cornerstonejs/core": "5.8.2",
     "@cornerstonejs/dicom-image-loader": "5.8.2",
     "@cornerstonejs/metadata": "5.8.2",
+    "@cornerstonejs/tools": "5.8.2",
+    "@kitware/vtk.js": "36.4.1",
     "dicom-parser": "1.8.21",
     "events": "3.3.0",
     "lucide-react": "1.30.0",
