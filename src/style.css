@@ -330,3 +330,53 @@ dd {
   color: var(--muted);
   font-size: 11px;
 }
+nav {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+nav .tools {
+  flex: none;
+}
+nav .tools + .tools {
+  padding-left: 10px;
+  border-left: 1px solid #37414c;
+}
+nav button {
+  position: relative;
+  height: 58px;
+  min-width: 48px;
+  line-height: 1.3;
+  gap: 6px;
+  padding: 6px;
+  letter-spacing: 0.3px;
+}
+nav button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  width: 16px;
+  background: var(--hi);
+}
+nav button[aria-disabled='true'] {
+  color: #748291;
+  cursor: help;
+}
+@media (max-width: 1140px) {
+  nav {
+    justify-content: flex-start;
+    gap: 3px;
+  }
+  nav button {
+    min-width: 42px;
+  }
+  header {
+    gap: 9px;
+  }
+}

@@ -1,12 +1,13 @@
 import { useRef, useState, useEffect } from 'react'
-import { Layers, PanelLeft, FolderOpen } from 'lucide-react'
+import { Toolbar, layouts, type Layout } from './Toolbar.tsx'
+import { dot, normal } from './geometry.ts'
 import { Library } from './Library.tsx'
 import { catalog, delta, type Series } from './catalog.ts'
 import { makeSlice, makeSeries } from './phantom.ts'
 import { openStack, type Stack } from './engine.ts'
 import { useSize } from './useSize.ts'
 
-import { Navigation, WindowControls } from './Controls.tsx'
+import { WindowControls } from './Controls.tsx'
 import { setWindow, bindNavigation, type MouseTool } from './tools.ts'
 import { standard, type WindowLevel } from './window.ts'
 import { Planes, ProbePanel } from './Planes.tsx'
@@ -23,7 +24,7 @@ export function App() {
   const [current, setCurrent] = useState<Series>()
   const [notice, setNotice] = useState('')
   const rows = current?.rows ?? EMPTY
-  const [mode, setMode] = useState<'2D' | 'MPR' | 'MPR + VR'>('2D')
+  const [mode, setMode] = useState<Layout>('2D')
   const [probe, setProbe] = useState<Probe>()
   const [scene, setScene] = useState<Scene>()
   const [progress, setProgress] = useState('')
@@ -47,7 +48,9 @@ export function App() {
     return () => controller.abort()
   }, [quad, scene])
   const flat = mode === '2D'
+  const saved = useRef<{ world: Probe['world']; index: number }>(undefined)
   function select(s: Series) {
+    saved.current = undefined
     setMode('2D')
     choose('调窗')
     setError('')
@@ -99,7 +102,7 @@ export function App() {
     openStack(
       stack.current!,
       rows.map((s) => s.file),
-      Math.min(rows.length - 1, 77),
+      saved.current?.index ?? Math.min(rows.length - 1, 77),
       (i) => {
         if (active) setIndex(i)
       },
@@ -127,7 +130,10 @@ export function App() {
     const abort = new AbortController()
     openVolume(primary.current!, current, abort.signal, setProgress, setProbe)
       .then((v) => {
-        if (!abort.signal.aborted) setScene(v)
+        if (!abort.signal.aborted) {
+          if (saved.current) v.locate(saved.current.world, false)
+          setScene(v)
+        }
       })
       .catch((e) => {
         if (!abort.signal.aborted) {
@@ -179,64 +185,68 @@ export function App() {
     scene?.project()
     if (vr && !vr.signal.aborted) vr.reset()
   }
+  function layout(next: Layout) {
+    if (mode === next) return
+    if (next !== '2D' && !current?.step) {
+      setError(current?.reason || '请先选择规则序列')
+      return
+    }
+    setError('')
+    if (next === '2D') {
+      if (probe && current?.step) {
+        const n = normal(rows[0].iop)
+        const position = dot(n, probe.world)
+        const diff = rows.map((s) => Math.abs(dot(n, s.ipp) - position))
+        const i = diff.reduce((best, d, i) => (d < diff[best] - 1e-6 ? i : best), 0)
+        saved.current = { world: probe.world, index: i }
+      }
+      if (tool === '定位') choose('调窗')
+    } else if (flat && session && !session.signal.aborted) {
+      const world = session.view.getCamera().focalPoint!
+      if (!saved.current || saved.current.index !== index) saved.current = { world, index }
+    }
+    setMode(next)
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        e.isComposing ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.repeat ||
+        (e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')
+      )
+        return
+      if (['1', '2', '3'].includes(e.key)) layout(layouts[Number(e.key) - 1])
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
   const row = rows[index]
   return (
     <>
-      <header>
-        <div className="brand">
-          <Layers />
-          Dicom Studio
-        </div>
-        <button aria-label="打开" onClick={() => input.current?.click()}>
-          <FolderOpen />
-          打开
-        </button>
-        <input
-          ref={input}
-          hidden
-          type="file"
-          multiple
-          onChange={(e) => {
-            read(Array.from(e.target.files ?? []))
-            e.target.value = ''
-          }}
-        />
-        <button
-          onClick={() => {
-            setMode('2D')
-            choose('调窗')
-          }}
-        >
-          2D
-        </button>
-        <button
-          disabled={!current?.step}
-          onClick={() => {
-            setMode('MPR')
-            choose('定位')
-          }}
-        >
-          MPR
-        </button>
-        <button
-          disabled={!current?.step}
-          onClick={() => {
-            setMode('MPR + VR')
-            choose('定位')
-          }}
-        >
-          MPR + VR
-        </button>
-        {!flat && (
-          <button aria-pressed={tool === '定位'} onClick={() => choose('定位')}>
-            定位
-          </button>
-        )}
-        <Navigation tool={tool} choose={choose} reset={reset} />
-        <button aria-label="序列栏" aria-pressed={left} onClick={() => setLeft(!left)}>
-          <PanelLeft />
-        </button>
-      </header>
+      <Toolbar
+        mode={mode}
+        tool={tool}
+        change={layout}
+        choose={choose}
+        reset={reset}
+        reason={current?.step ? undefined : current?.reason || '请选择规则序列'}
+        left={left}
+        toggleLeft={() => setLeft(!left)}
+        open={() => input.current?.click()}
+      />
+      <input
+        ref={input}
+        hidden
+        type="file"
+        multiple
+        onChange={(e) => {
+          read(Array.from(e.target.files ?? []))
+          e.target.value = ''
+        }}
+      />
       <main>
         {left && (
           <Library groups={groups} current={current} select={select} notice={notice} load={load} />

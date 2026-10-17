@@ -1,10 +1,10 @@
 # Dicom Studio · 从零实现 Web DICOM Viewer
 
-第 10 章 · 把第四个窗口变成真正的 VR
+第 11 章 · 让 2D、MPR、MPR + VR 进入同一排工具栏
 
-[本章讲义](chapters/10.md) · [源码](src/) · [浏览器用例](tests/browser/10.mjs) · [依赖锁文件](package-lock.json)
+[本章讲义](chapters/11.md) · [源码](src/) · [浏览器用例](tests/browser/11.mjs) · [依赖锁文件](package-lock.json)
 
-![当前章节运行画面](chapters/images/10.png)
+![当前章节运行画面](chapters/images/11.png)
 
 本地教学工作台。推荐 Node.js 24 和带 WebGL 2 的 Chrome。内置数据均为合成示例，不能用于诊疗。
 
@@ -20,15 +20,15 @@ npm run dev
 在另一个终端内可独立验证。首次没有安装 Chrome 时先执行 `npx playwright install chromium`。可通过环境变量 `BROWSER_CHANNEL=chrome` 指定本机 Chrome。
 
 ```sh
-npm run verify -- 10
+npm run verify -- 11
 npm run verify
 ```
 
 第一条执行本章的类型检查、构建及配套用例。第二条还覆盖此前章节。浏览器检查会临时启动本机预览，结束后关闭。成功记录与截图在 `artifacts/`。从完整的专栏仓库单独取出本章时，按标题定位提交，进入新目录后按锁文件安装。
 
 ```sh
-git worktree add --detach ../read-10 "$(git log main --first-parent -1 --format=%H --grep='^ch10 ')"
-cd ../read-10
+git worktree add --detach ../read-11 "$(git log main --first-parent -1 --format=%H --grep='^ch11 ')"
+cd ../read-11
 npm ci
 ```
 
@@ -48,6 +48,9 @@ npm ci
 - [第 09 章　三组十字线，只存一个世界坐标点](chapters/09.md)
 - [第 10 章　把第四个窗口变成真正的 VR](chapters/10.md)
 
+## 在同一工作台上操作和测量
+
+- [第 11 章　让 2D、MPR、MPR + VR 进入同一排工具栏](chapters/11.md)
 
 使用 `npm run sample` 可在 `samples/` 中生成 144 张 Part 10 教学文件。
 
