@@ -1,0 +1,18 @@
+export default async function ({ click, loc, loaded, wait, txt, assert, shot }) {
+  await click('MPR + VR')
+  await click('定位标记球')
+  const t = loc('[aria-label="不透明度起点滑块"]')
+  await t.waitFor()
+  const count = (a) => a.reduce((n, v, i) => n + Number(i % 4 === 0 && v > 100), 0)
+  const a = await loaded('#vr canvas')
+  await t.fill('980')
+  const b = await loaded('#vr canvas')
+  assert(count(b) < count(a) * 0.15, '球外结构应消失')
+  assert.equal(await txt('#voxel'), '1400')
+  await shot()
+  await t.fill('260')
+  const c = await loaded('#vr canvas')
+  assert(Math.abs(count(a) - count(c)) < count(a) * 0.07)
+  await click('冰蓝')
+  assert(!c.equals(await loaded('#vr canvas')))
+}

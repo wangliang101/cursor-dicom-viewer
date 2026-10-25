@@ -380,3 +380,48 @@ nav button[aria-disabled='true'] {
     gap: 9px;
   }
 }
+#inspector h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#inspector section {
+  padding: 13px 15px;
+}
+#inspector h2 small {
+  font: 11px var(--mono);
+  color: var(--hi);
+}
+select {
+  display: block;
+  width: 100%;
+  background: #1b2531;
+  border: 1px solid #334352;
+  padding: 6px 9px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.curve {
+  display: block;
+  width: 100%;
+  touch-action: none;
+  margin: 10px 0 0;
+  background: #0d151d;
+}
+.gradient {
+  height: 6px;
+  border-radius: 1px;
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  font: 10px/2 var(--mono);
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.slider input[type='range'] {
+  margin: 9px 0 15px;
+}
+#inspector .transfer {
+  padding-bottom: 12px;
+}
