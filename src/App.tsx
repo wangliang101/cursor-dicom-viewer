@@ -7,7 +7,7 @@ import { makeSlice, makeSeries } from './phantom.ts'
 import { openStack, type Stack } from './engine.ts'
 import { useSize } from './useSize.ts'
 
-import { WindowControls } from './Controls.tsx'
+import { Slider, WindowControls } from './Controls.tsx'
 import { setWindow, bindNavigation, type MouseTool } from './tools.ts'
 import { standard, type WindowLevel } from './window.ts'
 import { Planes, ProbePanel } from './Planes.tsx'
@@ -16,6 +16,7 @@ import { mountVR, type VR } from './vr.ts'
 import { utilities } from '@cornerstonejs/core'
 import { TransferPanel } from './TransferPanel.tsx'
 import { transfer, defaultTF } from './transfer.ts'
+import { projectSlab, type Projection } from './projection.ts'
 const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
@@ -39,6 +40,12 @@ export function App() {
     utilities.applyPreset(vr.actor, transfer(tf))
     vr.view.render()
   }, [vr, tf])
+  const [projection, setProjection] = useState<Projection>('MPR')
+  const [thickness, setThickness] = useState(32)
+  useEffect(() => {
+    if (!scene || scene.signal.aborted) return
+    projectSlab(scene.ortho('coronal'), projection, thickness)
+  }, [scene, projection, thickness])
   const quad = mode === 'MPR + VR'
   useEffect(() => {
     setVR(undefined)
@@ -186,6 +193,8 @@ export function App() {
     return () => remove.forEach((f) => f())
   }, [session, scene, tool, flat])
   function reset() {
+    setProjection('MPR')
+    setThickness(32)
     setTF(defaultTF)
     update(standard)
     views().forEach((v) => {
@@ -307,6 +316,30 @@ export function App() {
               probe={probe}
               marker={current?.demo ? () => scene.locate([-45, -12, 24]) : undefined}
             />
+          )}
+          {scene && (
+            <section>
+              <h2>
+                厚层投影 <small>冠状位</small>
+              </h2>
+              <div className="segments">
+                {(['MPR', 'MIP', 'MinIP'] as const).map((m) => (
+                  <button key={m} aria-pressed={m === projection} onClick={() => setProjection(m)}>
+                    {m === 'MPR' ? '薄层' : m}
+                  </button>
+                ))}
+              </div>
+              {projection !== 'MPR' && (
+                <Slider
+                  label="厚度"
+                  min={2}
+                  max={80}
+                  value={thickness}
+                  unit="mm"
+                  onChange={setThickness}
+                />
+              )}
+            </section>
           )}
           {quad && vr && <TransferPanel value={tf} onChange={setTF} />}
           <WindowControls value={voi} onChange={update} />

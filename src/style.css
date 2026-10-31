@@ -425,3 +425,6 @@ select {
 #inspector .transfer {
   padding-bottom: 12px;
 }
+.segments + .slider {
+  margin-top: 10px;
+}
