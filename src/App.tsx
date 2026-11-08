@@ -17,6 +17,7 @@ import { utilities } from '@cornerstonejs/core'
 import { TransferPanel } from './TransferPanel.tsx'
 import { transfer, defaultTF } from './transfer.ts'
 import { projectSlab, type Projection } from './projection.ts'
+import { Slice } from 'lucide-react'
 const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
@@ -47,6 +48,14 @@ export function App() {
     projectSlab(scene.ortho('coronal'), projection, thickness)
   }, [scene, projection, thickness])
   const quad = mode === 'MPR + VR'
+  const [cut, setCut] = useState(false)
+  useEffect(() => {
+    if (!quad) {
+      setCut(false)
+      return
+    }
+    if (vr && !vr.signal.aborted && probe) vr.cut(cut, probe.world)
+  }, [vr, quad, cut, probe?.world])
   useEffect(() => {
     setVR(undefined)
     if (!scene || scene.signal.aborted || !quad) return
@@ -195,6 +204,7 @@ export function App() {
   function reset() {
     setProjection('MPR')
     setThickness(32)
+    setCut(false)
     setTF(defaultTF)
     update(standard)
     views().forEach((v) => {
@@ -255,7 +265,12 @@ export function App() {
         left={left}
         toggleLeft={() => setLeft(!left)}
         open={() => input.current?.click()}
-      />
+      >
+        <button disabled={!quad || !vr} aria-pressed={cut} onClick={() => setCut(!cut)}>
+          <Slice />
+          剖切
+        </button>
+      </Toolbar>
       <input
         ref={input}
         hidden

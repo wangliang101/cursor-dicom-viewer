@@ -13,6 +13,7 @@ import {
   Enums as ToolEnums,
 } from '@cornerstonejs/tools'
 import type { Scene } from './volume.ts'
+import { createCut } from './cut.ts'
 let ready = false
 export function registerVR() {
   if (ready) return
@@ -72,7 +73,7 @@ export async function mountVR(scene: Scene, el: HTMLDivElement, signal: AbortSig
       { signal: events.signal },
     )
     reset()
-    return { view, reset, actor, signal: events.signal }
+    return { view, reset, actor, cut: createCut(actor, view, events.signal), signal: events.signal }
   } catch (e) {
     dispose()
     throw e
