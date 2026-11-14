@@ -1,6 +1,12 @@
 import { planes, type Probe } from './volume.ts'
 const labels = { axial: '轴位　AX', coronal: '冠状位　COR', sagittal: '矢状位　SAG' }
-export function Planes({ probe }: { probe?: Probe }) {
+export function Planes({
+  probe,
+  paint,
+}: {
+  probe?: Probe
+  paint: (id: string) => React.ReactNode
+}) {
   return (
     <>
       {planes.map((p) => (
@@ -31,6 +37,7 @@ export function Planes({ probe }: { probe?: Probe }) {
               />
             </svg>
           )}
+          {paint(p)}
           <div className="caption">{labels[p]}</div>
         </div>
       ))}

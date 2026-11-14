@@ -17,7 +17,8 @@ import { utilities } from '@cornerstonejs/core'
 import { TransferPanel } from './TransferPanel.tsx'
 import { transfer, defaultTF } from './transfer.ts'
 import { projectSlab, type Projection } from './projection.ts'
-import { Slice } from 'lucide-react'
+import { useRuler } from './Ruler.tsx'
+import { Slice, Ruler, Undo2 } from 'lucide-react'
 const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
@@ -183,6 +184,7 @@ export function App() {
     setWindow(views(), voi)
   }, [session, scene, voi, index])
   useEffect(() => {
+    if (tool === '测量') return
     if (tool === '定位') {
       const events = new AbortController()
       if (scene && !flat)
@@ -211,7 +213,7 @@ export function App() {
       v.resetCamera()
       v.render()
     })
-    scene?.project()
+    if (scene && !scene.signal.aborted && probe) scene.locate(probe.world, false)
     if (vr && !vr.signal.aborted) vr.reset()
   }
   function layout(next: Layout) {
@@ -253,6 +255,13 @@ export function App() {
     return () => window.removeEventListener('keydown', key)
   })
   const row = rows[index]
+  const calibrated =
+    !!row && row.spacing.length === 2 && row.spacing.every((x) => Number.isFinite(x) && x > 0)
+  const ruler = useRuler(
+    calibrated ? views().filter((v) => v.id !== 'coronal' || projection === 'MPR') : [],
+    tool === '测量',
+    current,
+  )
   return (
     <>
       <Toolbar
@@ -266,6 +275,20 @@ export function App() {
         toggleLeft={() => setLeft(!left)}
         open={() => input.current?.click()}
       >
+        <div className="tools">
+          <button
+            disabled={!calibrated}
+            aria-pressed={tool === '测量'}
+            onClick={() => choose('测量')}
+          >
+            <Ruler />
+            测量
+          </button>
+          <button disabled={!ruler.lines.length} onClick={ruler.undo}>
+            <Undo2 />
+            撤销
+          </button>
+        </div>
         <button disabled={!quad || !vr} aria-pressed={cut} onClick={() => setCut(!cut)}>
           <Slice />
           剖切
@@ -289,6 +312,7 @@ export function App() {
           {flat ? (
             <div className="pane" id="stack">
               <div ref={stack} className="canvas" />
+              {ruler.paint('stack')}
               <div className="caption">CT　原始切片</div>
               <div className="detail">
                 <span id="position">
@@ -307,7 +331,7 @@ export function App() {
             </div>
           ) : (
             <>
-              <Planes probe={probe} />
+              <Planes probe={probe} paint={ruler.paint} />
               {quad && (
                 <div id="vr" className="pane">
                   <div ref={vrEl} className="canvas" />
