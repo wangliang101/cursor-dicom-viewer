@@ -1,0 +1,16 @@
+export default async function ({ click, wait, shot, txt, loc, assert }) {
+  await click('MPR')
+  await click('定位标记球')
+  await click('分割')
+  assert.equal(await txt('#count'), '739')
+  await shot()
+  await click('分割')
+  await click('定位')
+  await loc('#axial .canvas').click()
+  await click('分割')
+  assert.equal(await txt('#count'), '0')
+  assert.match(await txt('#region'), /低于阈值/)
+  await click('合成样片')
+  await wait(() => document.querySelector('#position')?.textContent.includes('/ 1 张'))
+  assert(await loc('#segment').isDisabled())
+}
