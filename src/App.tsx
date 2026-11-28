@@ -20,6 +20,7 @@ import { projectSlab, type Projection } from './projection.ts'
 import { useRuler } from './Ruler.tsx'
 import { useRegion } from './useRegion.ts'
 import { Slice, Ruler, Undo2, ScanLine } from 'lucide-react'
+import { Mask, VolumeResult } from './Mask.tsx'
 const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
@@ -343,7 +344,17 @@ export function App() {
             </div>
           ) : (
             <>
-              <Planes probe={probe} paint={ruler.paint} />
+              <Planes
+                probe={probe}
+                paint={(id) => (
+                  <>
+                    {scene && probe && !(id === 'coronal' && projection !== 'MPR') && (
+                      <Mask scene={scene} probe={probe} plane={id} points={region.region} />
+                    )}
+                    {ruler.paint(id)}
+                  </>
+                )}
+              />
               {quad && (
                 <div id="vr" className="pane">
                   <div ref={vrEl} className="canvas" />
@@ -383,6 +394,9 @@ export function App() {
               <small>
                 选中 <strong id="count">{region.region.length}</strong> 个体素
               </small>
+              {!!region.region.length && (
+                <VolumeResult scene={scene} count={region.region.length} />
+              )}
               {region.reason && <p className="reason">{region.reason}</p>}
             </section>
           )}
