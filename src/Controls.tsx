@@ -72,6 +72,7 @@ export function Slider({
       </label>
       <input
         type="range"
+        style={{ '--percent': ((value - min) * 100) / (max - min) + '%' } as React.CSSProperties}
         aria-label={label + '滑块'}
         value={value}
         min={min}
@@ -82,15 +83,17 @@ export function Slider({
   )
 }
 export function WindowControls({
+  linked,
   value,
   onChange,
 }: {
+  linked: boolean
   value: WindowLevel
   onChange: (w: WindowLevel) => void
 }) {
   return (
     <section>
-      <h2>窗宽 / 窗位</h2>
+      <h2>窗宽 / 窗位 {linked && <small>三面同步</small>}</h2>
       <Slider
         label="窗宽"
         min={1}

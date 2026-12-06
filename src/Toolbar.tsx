@@ -1,6 +1,7 @@
 import {
   Layers,
   PanelLeft,
+  PanelRight,
   FolderOpen,
   Scan,
   PanelsTopLeft,
@@ -20,6 +21,8 @@ interface Props {
   choose: (t: MouseTool) => void
   reason?: string
   open: () => void
+  right: boolean
+  toggleRight: () => void
   left: boolean
   toggleLeft: () => void
   reset: () => void
@@ -34,6 +37,8 @@ export function Toolbar({
   open,
   left,
   toggleLeft,
+  right,
+  toggleRight,
   reset,
   children,
 }: Props) {
@@ -41,7 +46,9 @@ export function Toolbar({
     <header>
       <div className="brand">
         <Layers />
-        Dicom Studio
+        <span>
+          Dicom Studio<small>IMAGING LAB</small>
+        </span>
       </div>
       <nav aria-label="影像工具">
         <div className="tools">
@@ -81,9 +88,14 @@ export function Toolbar({
         <Navigation tool={tool} choose={choose} reset={reset} />
         {children}
       </nav>
-      <button title="序列栏" aria-label="序列栏" aria-pressed={left} onClick={toggleLeft}>
-        <PanelLeft />
-      </button>
+      <div className="switches">
+        <button title="序列栏" aria-label="序列栏" aria-pressed={left} onClick={toggleLeft}>
+          <PanelLeft />
+        </button>
+        <button title="参数栏" aria-label="参数栏" aria-pressed={right} onClick={toggleRight}>
+          <PanelRight />
+        </button>
+      </div>
     </header>
   )
 }

@@ -29,6 +29,7 @@ export async function mountVR(scene: Scene, el: HTMLDivElement, signal: AbortSig
   function dispose() {
     if (events.signal.aborted) return
     events.abort()
+    scene.observer.unobserve(el)
     ToolGroupManager.destroyToolGroup(groupId)
     if (engine.getViewports().some((v) => v.element === el)) engine.disableElement('vr')
   }
@@ -58,6 +59,7 @@ export async function mountVR(scene: Scene, el: HTMLDivElement, signal: AbortSig
     }
     group.addViewport('vr', engine.id)
     el.addEventListener('contextmenu', (e) => e.preventDefault(), { signal: events.signal })
+    scene.observe(el)
     const camera = view.getCamera()
     function reset() {
       view.setCamera(camera)
