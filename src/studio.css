@@ -563,3 +563,52 @@ footer #status {
     max-width: 90%;
   }
 }
+#library h2 button {
+  margin-left: auto;
+  padding: 4px;
+  min-height: 24px;
+  line-height: 1;
+}
+#resources {
+  position: absolute;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  border: 1px solid #23625e;
+  background: #0b2028eb;
+  border-radius: 6px;
+  color: #6ae8d1;
+  font-size: 12px;
+  pointer-events: none;
+  max-width: 92%;
+  width: max-content;
+  z-index: 10;
+}
+.empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-direction: column;
+  background: radial-gradient(ellipse at center, #0f1b25, #04070b);
+}
+.empty strong {
+  color: #eef8ff;
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+.empty button {
+  min-width: 170px;
+  background: #172735;
+  border: 1px solid #293e4f;
+  justify-content: center;
+  padding: 10px;
+}
+.empty button:first-of-type {
+  background: #48e1c2;
+  color: #0c2327;
+  font-weight: 650;
+}

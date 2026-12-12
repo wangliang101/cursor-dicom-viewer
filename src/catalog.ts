@@ -33,7 +33,7 @@ export function classify(rows: Slice[], demo = false): Series {
     }
   }
 }
-export async function catalog(files: File[], demo = false) {
+export async function catalog(files: File[], demo = false, signal?: AbortSignal) {
   if (files.length > 512 || files.reduce((sum, f) => sum + f.size, 0) > 256 * 1024 * 1024)
     throw Error('一次最多导入 512 张、合计 256 MiB')
   const grouped = new Map<string, Slice[]>(),
@@ -41,6 +41,7 @@ export async function catalog(files: File[], demo = false) {
   let failed = 0,
     duplicate = 0
   for (const f of files) {
+    signal?.throwIfAborted()
     try {
       if (f.size > 16 * 1024 * 1024) throw Error('文件过大')
       const s = await header(f)
@@ -56,6 +57,7 @@ export async function catalog(files: File[], demo = false) {
       failed++
     }
   }
+  signal?.throwIfAborted()
   const groups = Array.from(grouped.values(), (rows) => classify(rows, demo)).sort(
     (a, b) => b.rows.length - a.rows.length,
   )

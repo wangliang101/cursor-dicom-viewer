@@ -62,7 +62,7 @@ try {
       PNG.sync.read(
         await loc(q).screenshot({
           style:
-            '.pane > :not(.canvas) {visibility: hidden !important} .canvas svg {visibility: hidden !important}',
+            '#resources, .pane > :not(.canvas) {visibility: hidden !important} .canvas svg {visibility: hidden !important}',
         }),
       ).data
     const loaded = async (q) => {
@@ -82,7 +82,9 @@ try {
     const start = Date.now()
     try {
       const { default: test } = await import('./' + f)
-      await page.goto(Number(id) < 18 ? base + '?layout=2d' : base)
+      await page.goto(
+        Number(id) < 18 ? base + '?layout=2d' : id === '19' ? base + '?diagnostics' : base,
+      )
       await test({ page, loc, click, txt, wait, shot, drag, pixels, loaded, assert, base })
       assert.deepEqual(errors, [])
       result.push({ id, ms: Date.now() - start, passed: true })

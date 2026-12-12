@@ -1,6 +1,6 @@
-import { RenderingEngine, Enums, init, cache, type StackViewport } from '@cornerstonejs/core'
-import { init as initDicom, wadouri } from '@cornerstonejs/dicom-image-loader'
-import { metaData, Enums as Tags } from '@cornerstonejs/metadata'
+import { RenderingEngine, Enums, init, imageLoader, type StackViewport } from '@cornerstonejs/core'
+import { init as initDicom } from '@cornerstonejs/dicom-image-loader'
+import { bindWheel, register, release } from './resources.ts'
 import parser from 'dicom-parser'
 let ready = false
 export function boot() {
@@ -9,10 +9,16 @@ export function boot() {
   initDicom({ maxWebWorkers: 3 })
   ready = true
 }
-export function release(id: string) {
-  if (cache.getImageLoadObject(id)) cache.removeImageLoadObject(id, { force: true })
-  metaData.clearQuery(Tags.MetadataModules.NATURALIZED, id)
-  wadouri.fileManager.remove(Number(id.split(':')[1]))
+export async function preflight(file: File, signal: AbortSignal) {
+  signal.throwIfAborted()
+  boot()
+  const id = register(file)
+  try {
+    await imageLoader.loadAndCacheImage(id)
+    signal.throwIfAborted()
+  } finally {
+    release(id)
+  }
 }
 export async function openStack(
   el: HTMLDivElement,
@@ -20,19 +26,22 @@ export async function openStack(
   start: number,
   onPage: (i: number) => void,
   onError: (message: string) => void,
+  signal: AbortSignal,
 ) {
   const bytes = new Uint8Array(await files[start].arrayBuffer())
+  signal.throwIfAborted()
   const pixel = parser.parseDicom(bytes).elements.x7fe00010
   if (!pixel || (!pixel.hadUndefinedLength && pixel.dataOffset + pixel.length > bytes.length))
     throw Error('像素数据不完整')
   boot()
   const engine = new RenderingEngine(crypto.randomUUID())
-  const ids = files.map((f) => wadouri.fileManager.add(f))
+  const ids = files.map(register)
   const resize = new ResizeObserver(() => {
-    if (el.clientWidth && el.clientHeight) engine.resize(true, true)
+    if (!events.signal.aborted && el.clientWidth && el.clientHeight) engine.resize(true, true)
   })
   const events = new AbortController()
   function dispose() {
+    if (events.signal.aborted) return
     events.abort()
     resize.disconnect()
     engine.destroy()
@@ -41,15 +50,19 @@ export async function openStack(
   try {
     engine.enableElement({ viewportId: 'stack', type: Enums.ViewportType.STACK, element: el })
     const view = engine.getViewport<StackViewport>('stack')
-    const first = new Promise<void>((resolve) =>
+    const first = new Promise<void>((resolve) => {
       el.addEventListener(Enums.Events.IMAGE_RENDERED, () => resolve(), {
         once: true,
         signal: events.signal,
-      }),
-    )
+      })
+      signal.addEventListener('abort', () => resolve(), { once: true, signal: events.signal })
+    })
     await view.setStack(ids, start)
+    signal.throwIfAborted()
     view.render()
     await first
+    signal.throwIfAborted()
+    signal.addEventListener('abort', dispose, { once: true, signal: events.signal })
     resize.observe(el)
     onPage(start)
     let target = start,
@@ -74,13 +87,13 @@ export async function openStack(
         busy = false
       }
     }
-    el.addEventListener(
-      'wheel',
+    bindWheel(
+      el,
       (e) => {
         e.preventDefault()
         void go(target + Math.sign(e.deltaY))
       },
-      { passive: false, signal: events.signal },
+      events.signal,
     )
     return { dispose, view, go, signal: events.signal }
   } catch (e) {

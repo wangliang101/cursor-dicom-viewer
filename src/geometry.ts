@@ -30,23 +30,28 @@ export async function header(file: File): Promise<Slice> {
     str(tag)
       .split('\\')
       .map((n) => (n.trim() ? Number(n) : NaN))
+  const pixel = ds.elements.x7fe00010
   if (
     str('00080016') !== CT_STORAGE ||
     str('00080060') !== 'CT' ||
     Number(str('00280008') || 1) !== 1 ||
-    (!ds.elements.x7fe00010?.hadUndefinedLength &&
-      !!ds.elements.x7fe00010 &&
-      ds.elements.x7fe00010.dataOffset + ds.elements.x7fe00010.length > file.size) ||
     str('00280004') !== 'MONOCHROME2' ||
     us('00280002') !== 1 ||
     us('00280100') !== 16 ||
-    !ds.elements.x7fe00010
+    !pixel
   )
     throw Error('请选择经典单帧、16 位 MONOCHROME2 CT，排除报告和多帧文件。')
   const rows = us('00280010'),
     cols = us('00280011')
   if (!rows || !cols || rows > 1024 || cols > 1024)
     throw Error('无效矩阵或尺寸超过教学限制 1024 × 1024。')
+  // 直到 Pixel Data 标头为止，封装像素的未定长度仍可能是原始哨兵值。
+  const fixed = !pixel.hadUndefinedLength && pixel.length !== 0xffffffff
+  if (fixed && pixel.dataOffset + pixel.length > ds.byteArray.byteLength)
+    throw Error('像素数据不完整。')
+  const native = ['1.2.840.10008.1.2', '1.2.840.10008.1.2.1', '1.2.840.10008.1.2.2']
+  if (native.includes(str('00020010')) && (!fixed || pixel.length !== rows * cols * 2))
+    throw Error('未压缩像素长度与矩阵不符。')
   return {
     file,
     description: str('0008103e'),
