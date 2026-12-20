@@ -14,28 +14,29 @@
     "verify": "node scripts/verify.mjs",
     "browser": "node tests/browser/run.mjs",
     "format": "prettier --write src tests scripts vite.config.ts",
-    "sample": "node scripts/sample.mjs"
+    "sample": "node scripts/sample.mjs",
+    "history": "node scripts/history.mjs"
   },
   "dependencies": {
-    "@cornerstonejs/core": "5.8.2",
-    "@cornerstonejs/dicom-image-loader": "5.8.2",
-    "@cornerstonejs/metadata": "5.8.2",
-    "@cornerstonejs/tools": "5.8.2",
+    "@cornerstonejs/core": "5.29.8",
+    "@cornerstonejs/dicom-image-loader": "5.29.8",
+    "@cornerstonejs/metadata": "5.29.8",
+    "@cornerstonejs/tools": "5.29.8",
     "@kitware/vtk.js": "36.4.1",
     "dicom-parser": "1.8.21",
     "events": "3.3.0",
-    "lucide-react": "1.30.0",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/react": "19.2.18",
-    "@types/react-dom": "19.2.4",
-    "@vitejs/plugin-react": "6.0.5",
-    "playwright": "1.62.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "playwright": "1.66.1",
     "pngjs": "7.0.0",
-    "prettier": "3.9.6",
-    "typescript": "7.0.2",
-    "vite": "8.2.1"
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "vite": "8.4.4"
   }
 }

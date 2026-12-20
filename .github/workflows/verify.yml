@@ -1,0 +1,78 @@
+name: Course
+on:
+  push:
+    branches: [main, course/season-1]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      history:
+        description: 独立检出并复验 ch01 至 ch20
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  plan:
+    name: 检查章节与提交顺序
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.chapters.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: chapters
+        env:
+          HISTORY: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || inputs.history }}
+        run: |
+          matrix=$(node scripts/ci-matrix.mjs)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+  verify:
+    name: ${{ matrix.name }} · ${{ matrix.short }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y fonts-noto-cjk
+      - name: 验证检出版本和累计用例
+        env:
+          SHA: ${{ matrix.sha }}
+          COUNT: ${{ matrix.count }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$SHA"
+          mkdir -p artifacts
+          git log -1 --format='%H %aI %s' | tee artifacts/commit.txt
+          npm run verify 2>&1 | tee artifacts/verify.log
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict'
+          import { readFileSync, appendFileSync } from 'node:fs'
+          const { result, browser } = JSON.parse(readFileSync('artifacts/results.json', 'utf8'))
+          assert.equal(result.length, Number(process.env.COUNT))
+          assert(result.every((r, i) => r.passed && Number(r.id) === i + 1))
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${process.env.SHA} · Chromium ${browser} · ${result.length} 组浏览器场景通过\n`)
+          NODE
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: dicom-studio-${{ matrix.name }}-${{ matrix.short }}
+          path: artifacts/
+          retention-days: 10

@@ -7,6 +7,12 @@ import { PNG } from 'pngjs'
 const out = 'artifacts'
 mkdirSync(out, { recursive: true })
 const chosen = process.argv[2]
+const tracing = process.env.TRACE === '1'
+const save = (passed) =>
+  writeFileSync(
+    out + '/results.json',
+    JSON.stringify({ passed, browser: browser?.version(), result }, null, 2),
+  )
 const chapters = readdirSync('tests/browser')
   .filter((x) => /^\d\d\.mjs$/.test(x) && (!chosen || x === chosen + '.mjs'))
   .sort()
@@ -17,6 +23,7 @@ const useSystem =
   process.env.BROWSER_CHANNEL || (!existsSync(chromium.executablePath()) ? 'chrome' : undefined)
 let browser
 const result = []
+save(false)
 try {
   browser = await chromium.launch({
     headless: true,
@@ -30,6 +37,7 @@ try {
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 1,
     })
+    if (tracing) await context.tracing.start({ screenshots: true, snapshots: true, sources: true })
     const page = await context.newPage(),
       errors = []
     page.setDefaultTimeout(30000)
@@ -58,13 +66,12 @@ try {
       await page.mouse.up()
     }
     // Locator.screenshot 会把邻近的十字线、标题和标注一起截入。只读影像本身。
-    const pixels = async (q) =>
-      PNG.sync.read(
-        await loc(q).screenshot({
-          style:
-            '#resources, .pane > :not(.canvas) {visibility: hidden !important} .canvas svg {visibility: hidden !important}',
-        }),
-      ).data
+    const canvasShot = async (q) =>
+      loc(q).screenshot({
+        style:
+          '#resources, .pane > :not(.canvas) {visibility: hidden !important} .canvas svg {visibility: hidden !important}',
+      })
+    const pixels = async (q) => PNG.sync.read(await canvasShot(q)).data
     const loaded = async (q) => {
       const deadline = Date.now() + 12000
       for (;;) {
@@ -85,11 +92,28 @@ try {
       await page.goto(
         Number(id) < 18 ? base + '?layout=2d' : id === '19' ? base + '?diagnostics' : base,
       )
-      await test({ page, loc, click, txt, wait, shot, drag, pixels, loaded, assert, base })
+      await test({
+        page,
+        loc,
+        click,
+        txt,
+        wait,
+        shot,
+        drag,
+        pixels,
+        canvasShot,
+        loaded,
+        assert,
+        base,
+      })
       assert.deepEqual(errors, [])
       result.push({ id, ms: Date.now() - start, passed: true })
       console.log('PASS ch' + id, Date.now() - start + ' ms')
     } catch (e) {
+      result.push({ id, ms: Date.now() - start, passed: false, error: e.message })
+      save(false)
+      if (tracing)
+        await context.tracing.stop({ path: out + '/' + id + '-trace.zip' }).catch(() => {})
       await page.screenshot({ path: out + '/' + id + '-failed.png' }).catch(() => {})
       console.error(
         'FAIL ch' + id,
@@ -103,10 +127,7 @@ try {
       await context.close()
     }
   }
-  writeFileSync(
-    out + '/results.json',
-    JSON.stringify({ browser: browser.version(), result }, null, 2),
-  )
+  save(true)
 } finally {
   await browser?.close()
   await new Promise((resolve) => server.httpServer.close(resolve))
