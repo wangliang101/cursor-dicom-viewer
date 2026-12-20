@@ -5,6 +5,20 @@ import { PNG } from 'pngjs'
 import { compare } from './visual.mjs'
 import { header, order } from '../src/geometry.ts'
 import { makeSeries } from '../src/phantom.ts'
+import { intensity } from '../src/window.ts'
+import { grow } from '../src/grow.ts'
+
+test('同一对体素在 250/1200 窗下显示白色和中灰，分割沿用模态值', () => {
+  const values = [1400, 1200]
+  const gray = values.map((x) => intensity(x, { width: 250, center: 1200 }))
+  assert.deepEqual(gray, [255, 128])
+  const select = (threshold) => grow([0, 0, 0], [2, 1, 1], ([i]) => values[i], threshold)
+  assert.deepEqual(select(1200), [
+    [0, 0, 0],
+    [1, 0, 0],
+  ])
+  assert.deepEqual(select(1201), [[0, 0, 0]])
+})
 
 test('故障注入 · 恢复按实例号排序时，物理方向断言必须报错', async () => {
   const slices = await Promise.all(makeSeries().map(header))

@@ -29,7 +29,19 @@ npm ci
 npm run history -- 8 8
 ```
 
-[复验脚本](scripts/history.mjs) 校验章号、主题、直接父提交及报告的覆盖范围。默认在系统临时目录创建副本，成功与失败日志写到 `artifacts/history` 后清理自己的副本。要保留所有副本，可用 `REPLAY_ROOT=/path/to/new-directory npm run history -- 8 8` 指定一个新的目录。保留整季会产生多份 node_modules，请预留磁盘空间。只查看源码也可以单独执行 `git worktree add --detach ../chapter-08 HEAD~12`。
+[复验脚本](scripts/history.mjs) 校验章号、主题、直接父提交及报告的覆盖范围。默认在系统临时目录创建副本，成功与失败日志写到 `artifacts/history` 后清理自己的副本。要保留所有副本，可用 `REPLAY_ROOT=/path/to/new-directory npm run history -- 8 8` 指定一个新的目录。保留整季会产生多份 node_modules，请预留磁盘空间。只查看源码也可以单独执行 `git worktree add --detach ../chapter-08 931ed5137598`。
+
+## 用合成体模核对计算
+
+在主线下执行下面的命令，可以先核对数值，再打开工作台验证画面。
+
+```sh
+node --test tests/07.test.mjs tests/13.test.mjs tests/17.test.mjs tests/20.test.mjs
+```
+
+- [调窗](chapters/07.md)固定输入 40 HU。将 WW/WC 从 400/40 调到 400/140，8 位参考灰度应从 128 降到 64。
+- [投影](chapters/13.md)沿固定列和层取 33 个采样点，核对最大值、最小值和中心值。渲染器会插值，屏幕像素无法替代原始采样。
+- [截面](chapters/17.md)分别统计通过球心的三个平面，再按三维掩膜统计体积。[阈值实验](chapters/20.md)单独检查恰好等于阈值的体素。
 
 ## 如何看结果
 

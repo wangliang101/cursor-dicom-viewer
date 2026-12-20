@@ -14,7 +14,7 @@ test('独立的整数格点枚举核对十一层截面', () => {
   assert.equal(slices[0] + 2 * slices.slice(1).reduce((a, b) => a + b, 0), 739)
   assert.equal(((1 - 886.8 / (288 * Math.PI)) * 100).toFixed(2), '1.99')
 })
-test('对实际测试文件做三维区域生长并核对体积', async () => {
+test('对实际测试文件做三维区域生长并核对三个中心截面与体积', async () => {
   const map = new Map()
   for (let k = 86; k <= 98; k++) {
     const bytes = new Uint8Array(await makeSlice(k).arrayBuffer())
@@ -22,7 +22,10 @@ test('对实际测试文件做三维区域生长并核对体积', async () => {
     map.set(k, new DataView(bytes.buffer, start))
   }
   const read = ([i, j, k]) => map.get(k).getInt16((j * 192 + i) * 2, true)
-  const selected = grow([51, 84, 92], [192, 192, 144], read, 1200)
+  const center = [51, 84, 92]
+  const selected = grow(center, [192, 192, 144], read, 1200)
+  const counts = center.map((value, axis) => selected.filter((p) => p[axis] === value).length)
+  assert.deepEqual(counts, [91, 91, 113])
   assert.equal(selected.length, 739)
   assert.equal(cubicMillimeters(selected.length, [1, 1, 1.2]), 886.8)
 })
