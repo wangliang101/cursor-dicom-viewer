@@ -108,10 +108,14 @@ export async function openVolume(
         .every((n: number, i: number) => Number.isFinite(n) && n >= 0 && n < volume.dimensions[i])
     let pending = 0
     events.signal.addEventListener('abort', () => cancelAnimationFrame(pending), { once: true })
-    function project() {
-      if (events.signal.aborted) return
+    // 切换布局、执行分割时直接取当前点，避免读取上一帧的 React 状态。
+    function sample() {
       const ijk = utilities.transformWorldToIndex(data, point) as Point
       const value = valid(point) ? Number(volume.voxelManager!.getAtIJKPoint(ijk)) : undefined
+      return { world: point, ijk, value }
+    }
+    function project() {
+      if (events.signal.aborted) return
       const normals = {} as Record<Plane, Point>,
         tilt = {} as Record<Plane, number>
       planes.forEach((p, i) => {
@@ -119,7 +123,7 @@ export async function openVolume(
         const cosine = n.reduce((s, x, k) => s + x * base[i][k], 0)
         tilt[p] = (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI
       })
-      onProbe({ world: point, ijk, value, normals, tilt })
+      onProbe({ ...sample(), normals, tilt })
     }
     function refresh() {
       if (!pending)
@@ -208,6 +212,7 @@ export async function openVolume(
       observe,
       engine,
       ortho,
+      sample,
       locate,
       selectTool: mpr.select,
       standardPlanes,

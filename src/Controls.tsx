@@ -3,10 +3,12 @@ import type { MouseTool } from './tools.ts'
 import type { WindowLevel } from './window.ts'
 export function Navigation({
   tool,
+  ready,
   choose,
   reset,
 }: {
   tool: MouseTool
+  ready: boolean
   choose: (t: MouseTool) => void
   reset: () => void
 }) {
@@ -20,13 +22,19 @@ export function Navigation({
             ['平移', Move],
           ] as const
         ).map(([name, Icon]) => (
-          <button key={name} aria-pressed={tool === name} onClick={() => choose(name)}>
+          <button
+            key={name}
+            data-mouse={name}
+            disabled={!ready}
+            aria-pressed={tool === name}
+            onClick={() => choose(name)}
+          >
             <Icon />
             {name}
           </button>
         ))}
       </div>
-      <button onClick={reset}>
+      <button onClick={reset} disabled={!ready} title="复位相机、窗宽窗位和剖切，保留测量与分割">
         <RotateCcw />
         复位
       </button>

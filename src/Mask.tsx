@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo } from 'react'
 import type { Scene, Plane, Probe, Point } from './volume.ts'
-import { cubicMillimeters } from './grow.ts'
+import { cubicMillimeters, sectionAxis } from './grow.ts'
 import { attachLabelmap } from './labelmap.ts'
 export function Mask({
   points,
@@ -14,15 +14,15 @@ export function Mask({
   probe: Probe
 }) {
   useLayoutEffect(() => attachLabelmap(scene, plane, points), [scene, plane, points])
-  // 保留第 17 章标准层位的格点计数。斜切不对应任何一个固定的 IJK 层。
-  const axis = { axial: 2, coronal: 1, sagittal: 0 }[plane]
+  const axis = sectionAxis(probe.normals[plane], scene.volume.direction)
   const counts = useMemo(() => {
     const slices: number[] = []
+    if (axis === undefined) return slices
     for (const p of points) slices[p[axis]] = (slices[p[axis]] ?? 0) + 1
     return slices
   }, [axis, points])
   if (!points.length || scene.signal.aborted) return null
-  const count = probe.tilt[plane] > 0.01 ? undefined : (counts[probe.ijk[axis]] ?? 0)
+  const count = axis === undefined ? undefined : (counts[probe.ijk[axis]] ?? 0)
   if (count === 0) return null
   return (
     <span className="mask" data-count={count}>

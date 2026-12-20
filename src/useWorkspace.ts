@@ -26,6 +26,16 @@ export function useWorkspace() {
     setRight(!right)
     if (mobile) setLeft(false)
   }
+  function revealRegion() {
+    setRight(true)
+    if (mobile) setLeft(false)
+    requestAnimationFrame(() => {
+      const input = document.querySelector<HTMLInputElement>('#region input[type=number]')
+      input?.closest('section')?.scrollIntoView({ block: 'center' })
+      input?.focus({ preventScroll: true })
+      input?.select()
+    })
+  }
   function close() {
     if (mobile) {
       setLeft(false)
@@ -52,6 +62,7 @@ export function useWorkspace() {
     toggle,
     toggleLeft,
     toggleRight,
+    revealRegion,
     close,
   }
 }

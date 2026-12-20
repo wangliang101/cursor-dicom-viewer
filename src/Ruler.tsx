@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { Enums } from '@cornerstonejs/core'
 import type { PlaneView } from './tools.ts'
 import type { Point } from './volume.ts'
@@ -6,22 +6,35 @@ import { dot } from './geometry.ts'
 import { distance } from './length.ts'
 
 type Line = { a: Point; b: Point; view: string; depth: number; normal: Point; page?: number }
-export function useRuler(views: PlaneView[], active: boolean, series: unknown) {
+export function useRuler(
+  views: PlaneView[],
+  active: boolean,
+  series: unknown,
+  mode: string,
+  solo: string,
+) {
   const [lines, setLines] = useState<Line[]>([])
   const [draft, setDraft] = useState<Line>()
-  useEffect(() => {
+  useLayoutEffect(() => {
     setLines([])
   }, [series])
-  const [a, b, c] = views
-  useEffect(() => {
+  const shown = solo ? views.filter((v) => v.id === solo) : views
+  const [a, b, c] = shown
+  useLayoutEffect(() => {
     if (!active) return
     const events = new AbortController()
     const { signal } = events
-    let current: Line | undefined
+    let current: { el: HTMLElement; id: number; line: Line } | undefined
     function cancel() {
+      if (!current) return
+      const { el, id } = current
       current = undefined
+      if (el.hasPointerCapture(id)) el.releasePointerCapture(id)
       setDraft(undefined)
     }
+    window.addEventListener('blur', cancel, { signal })
+    window.addEventListener('resize', cancel, { signal })
+    document.addEventListener('visibilitychange', cancel, { signal })
     window.addEventListener(
       'keydown',
       (e) => {
@@ -35,6 +48,8 @@ export function useRuler(views: PlaneView[], active: boolean, series: unknown) {
     for (const v of [a, b, c]) {
       if (!v) continue
       const el = v.element
+      const owned = (e: PointerEvent) =>
+        current?.el === el && current.id === e.pointerId ? current.line : undefined
       const point = (e: PointerEvent) => {
         const rect = el.getBoundingClientRect()
         return v.canvasToWorld([e.clientX - rect.left, e.clientY - rect.top])
@@ -42,10 +57,10 @@ export function useRuler(views: PlaneView[], active: boolean, series: unknown) {
       el.addEventListener(
         'pointerdown',
         (e) => {
-          if (e.button !== 0 || !e.isPrimary) return
+          if (current || e.button !== 0 || e.buttons !== 1 || !e.isPrimary) return
           el.setPointerCapture(e.pointerId)
           const p = point(e)
-          current = {
+          const line = {
             a: p,
             b: p,
             view: v.id,
@@ -53,43 +68,73 @@ export function useRuler(views: PlaneView[], active: boolean, series: unknown) {
             normal: v.getCamera().viewPlaneNormal!,
             page: v.id === 'stack' ? v.getCurrentImageIdIndex() : undefined,
           }
-          setDraft(current)
+          current = { el, id: e.pointerId, line }
+          setDraft(line)
         },
         { signal },
       )
       el.addEventListener(
         'pointermove',
         (e) => {
-          if (current?.view === v.id) setDraft({ ...current, b: point(e) })
+          const line = owned(e)
+          if (!line) return
+          // 同时按下第二个鼠标键会产生 pointermove，而非新的 pointerdown。
+          if (e.buttons !== 1) return cancel()
+          setDraft({ ...line, b: point(e) })
         },
         { signal },
       )
       el.addEventListener(
         'pointerup',
         (e) => {
-          if (current?.view !== v.id) return
-          const line = { ...current, b: point(e) }
-          if (distance(line.a, line.b) > 0.01 && visible(v, line))
-            setLines((list) => [...list, line])
+          const start = owned(e)
+          if (!start) return
           cancel()
+          if (e.button !== 0 || e.buttons !== 0 || !visible(v, start)) return
+          const line = { ...start, b: point(e) }
+          if (distance(line.a, line.b) > 0.01) setLines((list) => [...list, line])
         },
         { signal },
       )
-      for (const name of ['pointercancel', 'wheel', 'lostpointercapture'])
-        el.addEventListener(name, cancel, { signal })
+      el.addEventListener('wheel', cancel, { signal })
+      const interrupt = (e: PointerEvent) => {
+        if (owned(e)) cancel()
+      }
+      el.addEventListener('pointercancel', interrupt, { signal })
+      el.addEventListener('lostpointercapture', interrupt, { signal })
     }
     return () => {
       events.abort()
       cancel()
     }
-  }, [a, b, c, active])
+  }, [a, b, c, active, series, mode, solo])
+  const latest = () => lines.findLast((line) => shown.some((v) => visible(v, line)))
+  // 相机由 Cornerstone 更新。只有可撤销状态变化时才需要刷新工具栏。
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!lines.length) return () => {}
+      const events = new AbortController()
+      for (const v of [a, b, c])
+        v?.element.addEventListener(Enums.Events.IMAGE_RENDERED, notify, { signal: events.signal })
+      return () => events.abort()
+    },
+    [a, b, c, lines.length],
+  )
+  const canUndo = useSyncExternalStore(subscribe, () => !!latest())
   return {
     lines,
     drawing: !!draft,
-    undo: () => setLines((list) => list.slice(0, -1)),
+    canUndo,
+    undo: () => {
+      const last = latest()
+      if (last) setLines((list) => list.filter((line) => line !== last))
+    },
     paint: (id: string) => {
-      const v = views.find((v) => v.id === id)
-      return v ? <Overlay view={v} items={draft ? [...lines, draft] : lines} /> : null
+      const v = shown.find((v) => v.id === id)
+      if (!v) return null
+      const items = lines.filter((line) => line.view === id)
+      if (draft?.view === id) items.push(draft)
+      return items.length ? <Overlay view={v} items={items} /> : null
     },
   }
 }
@@ -100,6 +145,7 @@ function depth(v: PlaneView) {
 function visible(v: PlaneView, line: Line) {
   return (
     line.view === v.id &&
+    !v.isDisabled &&
     (line.page === undefined
       ? dot(line.normal, v.getCamera().viewPlaneNormal!) > 1 - 1e-6 &&
         Math.abs(line.depth - depth(v)) < 0.01
@@ -113,11 +159,9 @@ function Overlay({ view, items }: { view: PlaneView; items: Line[] }) {
     function refresh() {
       draw((n) => n + 1)
     }
-    if (!items.length) return
     el.addEventListener(Enums.Events.IMAGE_RENDERED, refresh)
     return () => el.removeEventListener(Enums.Events.IMAGE_RENDERED, refresh)
-  }, [view, items.length])
-  if (!items.length) return null
+  }, [view])
   return (
     <svg className="overlay ruler">
       {items
