@@ -62,11 +62,40 @@ jobs:
           test "$(git rev-parse HEAD)" = "$SHA"
           mkdir -p artifacts
           git log -1 --format='%H %aI %s' | tee artifacts/commit.txt
-          npm run verify 2>&1 | tee artifacts/verify.log
+          set -o pipefail
+          for attempt in 1 2; do
+            if npm run verify 2>&1 | tee artifacts/verify.log; then break; fi
+            # 只重试浏览器明确报告的等待超时。构建、单测和断言失败保持原样。
+            node --input-type=module - "$attempt" <<'RETRY'
+          import { readFileSync, appendFileSync } from 'node:fs'
+          let failed
+          try {
+            const report = JSON.parse(readFileSync('artifacts/results.json', 'utf8'))
+            failed = report.result.find(r => r.passed === false && /^\d{2}$/.test(r.id))
+          } catch {}
+          if (!failed) {
+            console.log('::error::未生成失败场景记录，请检查构建、单元测试和浏览器启动日志')
+            process.exit(1)
+          }
+          const reason = String(failed.error || '').split(/[\r\n]/)[0].replaceAll('%', '%25').slice(0, 250)
+          const message = '场景 ' + failed.id + ' · ' + reason
+          if (process.argv[2] !== '1' || !/Timeout \d+ms exceeded\b/i.test(reason)) {
+            console.log('::error::' + message)
+            process.exit(1)
+          }
+          console.log('::warning::' + message + '，保留首次记录并完整复验一次')
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, '场景 ' + failed.id + ' 首次等待超时，完整复验一次。首次记录见 first-attempt。\n\n')
+          RETRY
+            mv artifacts first-attempt
+            mkdir artifacts
+            mv first-attempt artifacts/
+            cp artifacts/first-attempt/commit.txt artifacts/
+          done
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict'
           import { readFileSync, appendFileSync } from 'node:fs'
-          const { result, browser } = JSON.parse(readFileSync('artifacts/results.json', 'utf8'))
+          const { passed, result, browser } = JSON.parse(readFileSync('artifacts/results.json', 'utf8'))
+          if (passed !== undefined) assert.equal(passed, true)
           assert.equal(result.length, Number(process.env.COUNT))
           assert(result.every((r, i) => r.passed && Number(r.id) === i + 1))
           appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${process.env.SHA} · Chromium ${browser} · ${result.length} 组浏览器场景通过\n`)
