@@ -95,7 +95,7 @@ PERF_LARGE=1 PERF_ADAPTIVE=1 PERF_ONLY=VR PERF_NAME=vr-budget npm run perf
 
 ## GitHub Actions 与在线验收
 
-[工作流](.github/workflows/verify.yml) 在推送 `main` 时调用[章节校验](scripts/chapters.mjs)和[任务生成脚本](scripts/ci-matrix.mjs)。首个任务校验前 20 个主线提交的顺序与父子关系，之后沿第一父路径按章节标题取出扩展章节，跳过维护提交。后续任务各自检出指定 SHA，再安装该章的依赖、Playwright 浏览器与中文字体。每章执行 `npm run verify`，核对测试报告的章号、顺序和数量。单章失败不会取消其他任务。主线后续还有维护提交时，会另测当前提交。
+[工作流](.github/workflows/verify.yml) 在推送 `main` 时调用[章节校验](scripts/chapters.mjs)和[任务生成脚本](scripts/ci-matrix.mjs)。首个任务校验前 20 个主线提交的顺序与父子关系，之后沿第一父路径按章节标题取出扩展章节，跳过维护提交。后续任务各自检出指定 SHA，再安装该章的依赖、Playwright 浏览器与中文字体。每章执行 `npm run verify`，核对测试报告的章号、顺序和数量。每个任务限时 45 分钟，包含依赖安装和产物上传。其中检出版本核对与累计用例验证单独限时 25 分钟。排查超时时，先在任务页区分浏览器下载、系统依赖安装与用例执行各自的耗时。单章失败不会取消其他任务。主线后续还有维护提交时，会另测当前提交。
 
 进入 [Course 运行记录](https://github.com/wangliang101/cursor-dicom-viewer/actions/workflows/verify.yml)，按章号和短 SHA 定位任务。下载对应产物，打开 `commit.txt`、`verify.log` 和 `results.json`。PR 默认只验收当前版本。手动运行时保留 `history` 选项可复验全部章节，取消勾选只运行当前版本。用两套锁文件在本地复验时，可设置 `BROWSER_CHANNEL=chrome` 使用已安装的 Chrome。
 
