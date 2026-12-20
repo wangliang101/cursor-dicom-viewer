@@ -70,7 +70,7 @@
 .region-scale span:only-child {
   margin: auto;
 }
-#analysis > small {
+#analysis > small:not(.region-scale) {
   display: block;
   line-height: 1.55;
   font-size: 11px;

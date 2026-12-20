@@ -1,3 +1,5 @@
+import parser from 'dicom-parser'
+import { makeSlice, SIZE } from '../../src/phantom.ts'
 import { readFile } from 'node:fs/promises'
 
 export default async function ({ page, wait, loc, click, txt, shot, assert }) {
@@ -54,5 +56,40 @@ export default async function ({ page, wait, loc, click, txt, shot, assert }) {
   await click('分割')
   await loc('#analysis').waitFor({ state: 'detached' })
   assert.equal(await page.getByRole('button', { name: '导出 STL' }).count(), 0)
+  // 七张无后缀切片，每张中心 7×7，存储值按层递增，斜率为 2。
+  // 真实的多分组直方图应把端点分开显示，单色标记球无法暴露刻度重叠。
+  const files = []
+  for (let k = 0; k < 7; k++) {
+    const buffer = Buffer.from(await makeSlice(69 + k, 26).arrayBuffer())
+    const tags = parser.parseDicom(buffer).elements
+    buffer.write('2', tags.x00281053.dataOffset)
+    const offset = tags.x7fe00010.dataOffset
+    buffer.fill(0, offset)
+    for (let j = 93; j <= 99; j++)
+      for (let i = 93; i <= 99; i++) buffer.writeInt16LE(700 + 20 * k, offset + 2 * (SIZE * j + i))
+    files.push({ name: 'slice' + k, mimeType: 'application/dicom', buffer })
+  }
+  await loc('input[type=file]').setInputFiles(files)
+  await wait(
+    () =>
+      document.querySelector('.case[aria-pressed=true] b')?.textContent === 'Phantom 26' &&
+      document.querySelector('#status')?.textContent === '已就绪',
+  )
+  await click('MPR')
+  await wait(() => document.querySelector('#ijk')?.textContent.startsWith('96 · 96 · '))
+  await click('分割')
+  await wait(() => document.querySelector('#region-mean')?.textContent === '1520')
+  assert.equal(await txt('#region-sd'), '80')
+  assert.equal(await txt('#count'), '343')
+  const marks = loc('.region-scale span')
+  assert.deepEqual(await marks.allTextContents(), ['1400', '1640'])
+  const [low, high] = await marks.evaluateAll((nodes) =>
+    nodes.map((el) => el.getBoundingClientRect().toJSON()),
+  )
+  assert(high.left - low.right >= 6 && Math.abs(low.top - high.top) < 1, '两端刻度须同排且分开')
+  assert.equal(await loc('.distribution i').count(), 16)
+  await loc('#analysis').scrollIntoViewIfNeeded()
+  await loc('#tool-notice').waitFor({ state: 'hidden' })
+  await page.screenshot({ path: 'artifacts/26-range.png' })
   console.log('统计 CSV、STL 坐标和体积通过', triangles, volume.toFixed(1))
 }
