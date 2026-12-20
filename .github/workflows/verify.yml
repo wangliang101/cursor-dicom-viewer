@@ -62,6 +62,15 @@ jobs:
           test "$(git rev-parse HEAD)" = "$SHA"
           mkdir -p artifacts
           git log -1 --format='%H %aI %s' | tee artifacts/commit.txt
+          # 仅对共享同一版双斜位场景的历史检出，统一在渲染提交后读取三窗。
+          spec=tests/browser/22.mjs
+          if [[ -f "$spec" && "$(git hash-object "$spec")" == df307ec481b43479b14af972d7aea0076bf83591 ]]; then
+            git show "$GITHUB_SHA:$spec" > "$RUNNER_TEMP/aligned-22.mjs"
+            cp "$RUNNER_TEMP/aligned-22.mjs" "$spec"
+            git diff --exit-code HEAD -- src package.json package-lock.json
+            git diff -- "$spec" > artifacts/scene-22.diff
+            echo "双斜位测试取自 ${GITHUB_SHA}。影像代码与依赖锁来自 ${SHA}。" >> "$GITHUB_STEP_SUMMARY"
+          fi
           set -o pipefail
           for attempt in 1 2; do
             if npm run verify 2>&1 | tee artifacts/verify.log; then break; fi
@@ -77,7 +86,7 @@ jobs:
             console.log('::error::未生成失败场景记录，请检查构建、单元测试和浏览器启动日志')
             process.exit(1)
           }
-          const reason = String(failed.error || '').split(/[\r\n]/)[0].replaceAll('%', '%25').slice(0, 250)
+          const reason = String(failed.error || '').replace(/[\r\n]+/g, ' ').replaceAll('%', '%25').slice(0, 300)
           const message = '场景 ' + failed.id + ' · ' + reason
           if (process.argv[2] !== '1' || !/Timeout \d+ms exceeded\b/i.test(reason)) {
             console.log('::error::' + message)
