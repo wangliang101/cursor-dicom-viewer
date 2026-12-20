@@ -104,3 +104,9 @@ node -p "require('./node_modules/@cornerstonejs/tools/package.json').peerDepende
 [本地导入](src/Importer.tsx)允许从选择器或拖放操作获得文件。目录遍历、[ZIP 展开](src/archive.ts)、解析分组、首屏预解码共用同一个取消信号。候选通过检查后才替换工作台。序列栏只对接近可视区的组生成缩略图。
 
 [@zip.js/zip.js](https://github.com/gildas-lormeau/zip.js) 2.28.0 采用 BSD-3-Clause 许可。只在遇到压缩包或生成合成样本时加载，使用浏览器本地流。导入的文件不写到磁盘。ZIP 和 DICOM 的压缩传输语法分别处理。忽略 DICOMDIR、系统文件与符号链接，限制归档输入和展开体积，检查 CRC。解码结果仍须经过 [CT 检查](src/geometry.ts)和[序列分组](src/catalog.ts)。详见[第 25 章](chapters/25.md)。
+
+## 分割统计与模型导出
+
+[统计面板](src/RegionAnalysis.tsx)在分割有效时从体数据取一次模态值，按掩膜和场景缓存。仅在各层明确标注 HU 时显示该单位。CSV 按总体标准差和直方图输出，体积保留七位有效数字。换序列或清空掩膜时取消未完成的导出。
+
+[STL 生成器](src/surface.ts)按需加载 vtk.js，网格只取离散掩膜的外露面。用体数据原点、间距和方向转换到 LPS 毫米坐标。顶点保留体素台阶，棱角接触可能形成非流形边界。文件本身不记录单位、方向说明或 DICOM 引用。详见[第 26 章](chapters/26.md)。

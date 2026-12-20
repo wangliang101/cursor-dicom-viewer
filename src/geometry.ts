@@ -16,6 +16,7 @@ export type Slice = {
   description: string
   localizer: boolean
   phase: string
+  rescaleType: string
   pixelType: string
 }
 
@@ -68,6 +69,15 @@ export async function header(file: File): Promise<Slice> {
     !pixel
   )
     throw new DicomIssue('请选择经典单帧、16 位 MONOCHROME2 CT，排除报告和多帧文件。')
+  const stored = us('00280101')
+  const signed = ds.uint16('x00280103')
+  if (
+    stored < 12 ||
+    stored > 16 ||
+    ds.uint16('x00280102') !== stored - 1 ||
+    (signed !== 0 && signed !== 1)
+  )
+    throw new DicomIssue('CT 有效位数、最高位或像素符号无效')
   const rows = us('00280010'),
     cols = us('00280011')
   if (!rows || !cols || rows > 1024 || cols > 1024)
@@ -82,6 +92,7 @@ export async function header(file: File): Promise<Slice> {
   return {
     file,
     description: seriesDescription(ds),
+    rescaleType: str('00281054'),
     localizer: /LOCALIZER|SCOUT/i.test(str('00080008')),
     phase: str('00200100'),
     study: str('0020000d'),
@@ -95,6 +106,7 @@ export async function header(file: File): Promise<Slice> {
     ipp: vector('00200032'),
     instance: ds.intString('x00200013'),
     pixelType: [
+      str('00281054'),
       us('00280101'),
       us('00280102'),
       us('00280103'),

@@ -26,10 +26,16 @@ export function useWorkspace() {
     setRight(!right)
     if (mobile) setLeft(false)
   }
-  function revealRegion() {
+  function revealRegion(analysis = false) {
     setRight(true)
     if (mobile) setLeft(false)
     requestAnimationFrame(() => {
+      if (analysis) {
+        const panel = document.querySelector('#analysis')
+        panel?.scrollIntoView({ block: 'center' })
+        panel?.querySelector('button')?.focus({ preventScroll: true })
+        return
+      }
       const input = document.querySelector<HTMLInputElement>('#region input[type=number]')
       input?.closest('section')?.scrollIntoView({ block: 'center' })
       input?.focus({ preventScroll: true })

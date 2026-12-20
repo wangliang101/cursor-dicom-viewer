@@ -7,7 +7,7 @@ export function RegionNotice({
 }: {
   region: ReturnType<typeof useRegion>
   demo: boolean
-  settings: () => void
+  settings: (analysis?: boolean) => void
 }) {
   if (!region.feedback) return null
   return (
@@ -47,7 +47,17 @@ export function RegionNotice({
         <>
           <CheckCircle2 size={16} />
           {region.feedback.message}
-          {region.region.length > 0 && ' · 再点分割清除'}
+          {region.region.length > 0 && (
+            <button
+              className="view-analysis"
+              onClick={() => {
+                region.dismiss()
+                settings(true)
+              }}
+            >
+              统计与导出
+            </button>
+          )}
         </>
       )}
     </div>

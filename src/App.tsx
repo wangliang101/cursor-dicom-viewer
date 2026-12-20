@@ -21,6 +21,7 @@ import { transfer, defaultTF } from './transfer.ts'
 import { projectSlab, type Projection } from './projection.ts'
 import { useRuler } from './Ruler.tsx'
 import { useRegion } from './useRegion.ts'
+import { RegionAnalysis } from './RegionAnalysis.tsx'
 import { RegionNotice } from './RegionNotice.tsx'
 import { Slice, Ruler, Undo2, ScanLine } from 'lucide-react'
 import { Mask, VolumeResult } from './Mask.tsx'
@@ -525,7 +526,14 @@ export function App() {
                   选中 <strong id="count">{region.region.length}</strong> 个体素
                 </small>
                 {!!region.region.length && (
-                  <VolumeResult scene={scene} count={region.region.length} />
+                  <>
+                    <VolumeResult scene={scene} count={region.region.length} />
+                    <RegionAnalysis
+                      scene={scene}
+                      points={region.region}
+                      hu={rows.every((row) => row.rescaleType === 'HU')}
+                    />
+                  </>
                 )}
                 {region.reason && <p className="reason">{region.reason}</p>}
               </section>
