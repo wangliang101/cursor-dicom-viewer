@@ -5,8 +5,20 @@ import { intensity, standard } from './window.ts'
 // 只对未压缩小端单帧生成缩略图。其余传输语法交给主视口的正式解码链。
 export function Thumbnail({ file }: { file: File }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const [visible, setVisible] = useState(false)
   const [fallback, setFallback] = useState(false)
   useEffect(() => {
+    // 目录可能含数百份独立单帧，只为视区附近的序列分配缩略图像素。
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
+      rootMargin: '160px',
+    })
+    observer.observe(ref.current!.parentElement!)
+    return () => observer.disconnect()
+  }, [])
+  useEffect(() => {
+    const canvas = ref.current!
+    canvas.width = canvas.height = 0
+    if (!visible) return
     let active = true
     setFallback(false)
     file
@@ -44,7 +56,7 @@ export function Thumbnail({ file }: { file: File }) {
     return () => {
       active = false
     }
-  }, [file])
+  }, [file, visible])
   return (
     <div className="thumb">
       <canvas hidden={fallback} ref={ref} />

@@ -30,6 +30,9 @@ export function Library({
         <HardDrive size={15} />
         {!current ? '尚未载入' : current.demo ? '内置教学数据' : '本地文件'}
       </div>
+      <small id="notice" role="status">
+        {notice}
+      </small>
       <div className="cases">
         {groups.map((s, i) => (
           <button
@@ -47,7 +50,6 @@ export function Library({
           </button>
         ))}
       </div>
-      <small id="notice">{notice}</small>
       <p className="reason">{current?.reason}</p>
       <div className="source">
         <BookOpen size={15} />

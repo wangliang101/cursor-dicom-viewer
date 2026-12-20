@@ -98,3 +98,9 @@ node -p "require('./node_modules/@cornerstonejs/tools/package.json').peerDepende
 - 输入限可解码的经典单帧、单通道、16 位 MONOCHROME2 CT。单批最多 512 张、总计 256 MiB，单文件上限 16 MiB。小端未压缩格式支持缩略图。其余格式的解码能力取决于加载器，本季自动验收使用合成的未压缩文件。
 - 建体至少 3 张，最多 64 Mi 体素。重复层位、间距不规则、定位片、方向或参考系不一致等情形只允许二维浏览或提示失败。没有对缺层和倾斜做猜测性修补。
 - 本项目供教学。未做临床验证，未接入 PACS、DICOMweb、多帧增强 CT 或 DICOM SEG 写回。分割、测量和显示结果不可用于诊疗。
+
+## 文件、文件夹与压缩包
+
+[本地导入](src/Importer.tsx)允许从选择器或拖放操作获得文件。目录遍历、[ZIP 展开](src/archive.ts)、解析分组、首屏预解码共用同一个取消信号。候选通过检查后才替换工作台。序列栏只对接近可视区的组生成缩略图。
+
+[@zip.js/zip.js](https://github.com/gildas-lormeau/zip.js) 2.28.0 采用 BSD-3-Clause 许可。只在遇到压缩包或生成合成样本时加载，使用浏览器本地流。导入的文件不写到磁盘。ZIP 和 DICOM 的压缩传输语法分别处理。忽略 DICOMDIR、系统文件与符号链接，限制归档输入和展开体积，检查 CRC。解码结果仍须经过 [CT 检查](src/geometry.ts)和[序列分组](src/catalog.ts)。详见[第 25 章](chapters/25.md)。

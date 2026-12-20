@@ -3,6 +3,7 @@ import { Toolbar, layouts, type Layout } from './Toolbar.tsx'
 import { dot, normal } from './geometry.ts'
 import { Library } from './Library.tsx'
 import { delta, type Series } from './catalog.ts'
+import { Importer } from './Importer.tsx'
 import { useStudy } from './useStudy.ts'
 import { Diagnostics } from './Diagnostics.tsx'
 import { openStack, type Stack } from './engine.ts'
@@ -29,15 +30,24 @@ const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
     stack = useRef<HTMLDivElement>(null),
-    input = useRef<HTMLInputElement>(null)
+    importer = useRef<HTMLDialogElement>(null)
   const { width, height } = useSize(primary)
   const ui = useWorkspace()
   const { left, right, solo } = ui
   const [error, setError] = useState('')
-  const { groups, current, notice, read, select, load, closeStudy, busy, revision } = useStudy(
-    activate,
-    setError,
-  )
+  const {
+    groups,
+    current,
+    notice,
+    read,
+    select,
+    load,
+    closeStudy,
+    busy,
+    checking,
+    cancelRead,
+    revision,
+  } = useStudy(activate, setError)
   const rows = current?.rows ?? EMPTY
   const [mode, setMode] = useState<Layout>('2D')
   const [probe, setProbe] = useState<Probe>()
@@ -242,6 +252,7 @@ export function App() {
   }
   useLayoutEffect(() => {
     function key(e: KeyboardEvent) {
+      if (importer.current?.open) return
       if (e.key === 'Escape' && !e.isComposing && !e.defaultPrevented) {
         if (region.reason) region.dismiss()
         else if (ui.mobile && (left || right)) {
@@ -310,7 +321,7 @@ export function App() {
         toggleLeft={ui.toggleLeft}
         right={right}
         toggleRight={ui.toggleRight}
-        open={() => input.current?.click()}
+        open={() => importer.current?.showModal()}
       >
         <div className="tools">
           <button
@@ -359,16 +370,7 @@ export function App() {
           </button>
         </div>
       </Toolbar>
-      <input
-        ref={input}
-        hidden
-        type="file"
-        multiple
-        onChange={(e) => {
-          read(Array.from(e.target.files ?? []))
-          e.target.value = ''
-        }}
-      />
+      <Importer dialog={importer} read={read} checking={checking} cancel={cancelRead} />
       <main>
         {canSegment && (
           <RegionNotice region={region} demo={!!current?.demo} settings={ui.revealRegion} />
@@ -414,7 +416,7 @@ export function App() {
                 <>
                   <strong>尚未载入影像</strong>
                   <button onClick={() => load()}>载入体模</button>
-                  <button onClick={() => input.current?.click()}>选择本地 CT</button>
+                  <button onClick={() => importer.current?.showModal()}>选择本地 CT</button>
                 </>
               )}
             </div>

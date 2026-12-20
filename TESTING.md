@@ -1,6 +1,6 @@
 # Dicom Studio · 怎样复验一章与整季
 
-[回到目录](README.md) · [交互和架构](DESIGN.md) · [第 24 章](chapters/24.md)
+[回到目录](README.md) · [交互和架构](DESIGN.md) · [第 25 章](chapters/25.md)
 
 ## 第一次运行
 
@@ -16,10 +16,10 @@ npm run verify
 | --- | --- |
 | `npm test` | 当前版本已有的 Node 测试。没有图形环境时可先运行 |
 | `npm run verify -- 08` | 对当前检出版本执行类型检查、构建及 08 的配套检查。章号用两位 |
-| `npm run verify` | 当前版本按编号执行全部用例，每章独立的浏览器上下文。第 24 章版本有 24 组浏览器场景 |
+| `npm run verify` | 当前版本按编号执行全部用例，每章独立的浏览器上下文。第 25 章版本有 25 组浏览器场景 |
 | `npm run build` 再 `npm run browser -- 20` | 单独检查已构建产物。用于复查基准图 |
 | `npm run history -- 8 10` | 独立检出主线第 08 至 10 章，分别安装依赖并累计复验 |
-| `npm run history` | 按顺序检出主线的 24 个章节提交，完整执行 1 + 2 + … + 24 = 300 组浏览器场景，还会运行每个版本当时的 Node 用例 |
+| `npm run history` | 按顺序检出主线的 25 个章节提交，完整执行 1 + 2 + … + 25 = 325 组浏览器场景，还会运行每个版本当时的 Node 用例 |
 
 `history` 需要完整的 Git 历史。从第 20 章或后续章节执行，脚本沿当前检出版本的第一父链，从根提交开始按章号复验。原始标签仍指向旧课程，脚本不会读取它们。源码 ZIP 和浅克隆无法提供完整父链。
 
@@ -92,6 +92,10 @@ PERF_LARGE=1 PERF_ADAPTIVE=1 PERF_ONLY=VR PERF_NAME=vr-budget npm run perf
 ## 开源测试实践
 
 [OHIF 的浏览器测试](https://docs.ohif.org/development/playwright-testing/)提供了按工具和视口组织动作的思路。[Cornerstone3D 的截图测试](https://www.cornerstonejs.org/docs/contribute/playwright-tests/)强调审核第一份期望画面。本课程将公共操作放进 [浏览器入口](tests/browser/run.mjs)，用 Node 断言配合 Playwright 和 pngjs，避免把整张页面文字和浮层当成影像。
+
+## 把一整个 CT 文件夹或 ZIP 拖进工作台
+
+执行 `npm run verify -- 25`。[浏览器用例](tests/browser/25.mjs)下载示例 ZIP 并按无后缀文件导回，混入重复 SOP 和普通文本，再进入四窗。用损坏的 ZIP 验证旧 VR 仍显示。用临时嵌套目录检查无后缀影像和多序列切换，最后拖放单张并取消一次在途读取。
 
 ## GitHub Actions 与在线验收
 

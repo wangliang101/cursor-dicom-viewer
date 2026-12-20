@@ -19,9 +19,27 @@ export type Slice = {
   pixelType: string
 }
 
+// 只展示应用定义的提示，不把解析器的原始异常、路径或个人标签拼进错误信息。
+export class DicomIssue extends Error {}
+
+function seriesDescription(ds: dicomParser.DataSet) {
+  const tag = 'x0008103e'
+  const field = ds.elements[tag]
+  if (!field) return ''
+  const charset = ds.string('x00080005')?.trim()
+  const encoding =
+    charset === 'ISO_IR 192' ? 'utf-8' : charset === 'GB18030' || charset === 'GBK' ? 'gb18030' : ''
+  if (!encoding) return ds.string(tag)?.trim() ?? ''
+  const bytes = ds.byteArray.subarray(field.dataOffset, field.dataOffset + field.length)
+  return new TextDecoder(encoding).decode(bytes).replace(/[\0 ]+$/g, '')
+}
+
 export async function header(file: File): Promise<Slice> {
   // 限定输入后再读文件。untilTag 只终止解析，arrayBuffer 仍会读取完整文件。
-  const ds = dicomParser.parseDicom(new Uint8Array(await file.arrayBuffer()), {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  if (dicomParser.readPart10Header(bytes).string('x00020010') === '1.2.840.10008.1.2.1.99')
+    throw new DicomIssue('不支持 Deflated Explicit VR 传输语法')
+  const ds = dicomParser.parseDicom(bytes, {
     untilTag: 'x7fe00010',
   })
   const str = (tag: string) => ds.string('x' + tag)?.trim() ?? ''
@@ -30,6 +48,15 @@ export async function header(file: File): Promise<Slice> {
     str(tag)
       .split('\\')
       .map((n) => (n.trim() ? Number(n) : NaN))
+  // DS 按数值比较。1、1.0 和 1E0 都是同一斜率，缺项仍需与显式值区分。
+  function decimal(tag: string) {
+    const text = str(tag)
+    if (!text) return ''
+    const value = Number(text)
+    if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[Ee][+-]?\d+)?$/.test(text) || !Number.isFinite(value))
+      throw new DicomIssue('无效的重标定系数')
+    return value
+  }
   const pixel = ds.elements.x7fe00010
   if (
     str('00080016') !== CT_STORAGE ||
@@ -40,21 +67,21 @@ export async function header(file: File): Promise<Slice> {
     us('00280100') !== 16 ||
     !pixel
   )
-    throw Error('请选择经典单帧、16 位 MONOCHROME2 CT，排除报告和多帧文件。')
+    throw new DicomIssue('请选择经典单帧、16 位 MONOCHROME2 CT，排除报告和多帧文件。')
   const rows = us('00280010'),
     cols = us('00280011')
   if (!rows || !cols || rows > 1024 || cols > 1024)
-    throw Error('无效矩阵或尺寸超过教学限制 1024 × 1024。')
+    throw new DicomIssue('无效矩阵或尺寸超过教学限制 1024 × 1024。')
   // 直到 Pixel Data 标头为止，封装像素的未定长度仍可能是原始哨兵值。
   const fixed = !pixel.hadUndefinedLength && pixel.length !== 0xffffffff
   if (fixed && pixel.dataOffset + pixel.length > ds.byteArray.byteLength)
-    throw Error('像素数据不完整。')
+    throw new DicomIssue('像素数据不完整。')
   const native = ['1.2.840.10008.1.2', '1.2.840.10008.1.2.1', '1.2.840.10008.1.2.2']
   if (native.includes(str('00020010')) && (!fixed || pixel.length !== rows * cols * 2))
-    throw Error('未压缩像素长度与矩阵不符。')
+    throw new DicomIssue('未压缩像素长度与矩阵不符。')
   return {
     file,
-    description: str('0008103e'),
+    description: seriesDescription(ds),
     localizer: /LOCALIZER|SCOUT/i.test(str('00080008')),
     phase: str('00200100'),
     study: str('0020000d'),
@@ -71,8 +98,8 @@ export async function header(file: File): Promise<Slice> {
       us('00280101'),
       us('00280102'),
       us('00280103'),
-      str('00281052'),
-      str('00281053'),
+      decimal('00281052'),
+      decimal('00281053'),
     ].join('/'),
   }
 }

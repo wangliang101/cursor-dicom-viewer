@@ -155,7 +155,9 @@ aside {
   display: none;
 }
 #notice {
-  margin-top: 9px;
+  margin-bottom: 9px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 .local {
   margin-top: auto;
