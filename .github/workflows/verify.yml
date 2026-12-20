@@ -1,12 +1,12 @@
 name: Course
 on:
   push:
-    branches: [main, course/season-1]
+    branches: [main, course/season-1, course/mpr-vr]
   pull_request:
   workflow_dispatch:
     inputs:
       history:
-        description: 独立检出并复验 ch01 至 ch20
+        description: 独立检出并复验所有章节
         type: boolean
         default: true
 permissions:

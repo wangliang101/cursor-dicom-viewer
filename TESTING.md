@@ -1,6 +1,6 @@
 # Dicom Studio · 怎样复验一章与整季
 
-[回到目录](README.md) · [交互和架构](DESIGN.md) · [第 20 章](chapters/20.md)
+[回到目录](README.md) · [交互和架构](DESIGN.md) · [第 21 章](chapters/21.md)
 
 ## 第一次运行
 
@@ -16,12 +16,12 @@ npm run verify
 | --- | --- |
 | `npm test` | 当前版本已有的 Node 测试。没有图形环境时可先运行 |
 | `npm run verify -- 08` | 对当前检出版本执行类型检查、构建及 08 的配套检查。章号用两位 |
-| `npm run verify` | 当前版本按编号执行全部用例，每章独立的浏览器上下文。第 20 章版本有 20 组浏览器场景 |
+| `npm run verify` | 当前版本按编号执行全部用例，每章独立的浏览器上下文。第 21 章版本有 21 组浏览器场景 |
 | `npm run build` 再 `npm run browser -- 20` | 单独检查已构建产物。用于复查基准图 |
 | `npm run history -- 8 10` | 独立检出主线第 08 至 10 章，分别安装依赖并累计复验 |
-| `npm run history` | 按顺序检出主线的 20 个提交，完整执行 1 + 2 + … + 20 = 210 组浏览器场景，还会运行每个版本当时的 Node 用例 |
+| `npm run history` | 按顺序检出主线的 21 个提交，完整执行 1 + 2 + … + 21 = 231 组浏览器场景，还会运行每个版本当时的 Node 用例 |
 
-`history` 需要完整的 Git 历史。从第 20 章执行，脚本沿当前检出版本的第一父链，从根提交开始按章号复验。原始标签仍指向旧课程，脚本不会读取它们。源码 ZIP 和浅克隆无法提供完整父链。
+`history` 需要完整的 Git 历史。从第 20 章或后续章节执行，脚本沿当前检出版本的第一父链，从根提交开始按章号复验。原始标签仍指向旧课程，脚本不会读取它们。源码 ZIP 和浅克隆无法提供完整父链。
 
 ```sh
 git log --first-parent --reverse --oneline
@@ -50,6 +50,23 @@ node --test tests/07.test.mjs tests/13.test.mjs tests/17.test.mjs tests/20.test.
 - 在 macOS 或 Linux 中用 `TRACE=1 npm run verify -- 19` 打开轨迹记录。浏览器场景失败时用 `npx playwright show-trace artifacts/19-trace.zip` 复查。仅对合成数据开启轨迹。不要发布包含真实文件的轨迹或截图。
 - 第 18 章开始，前 17 个用例用 `?layout=2d` 复现旧版入口。第 18 章检验默认四窗和窄屏切换，第 19 章用 `?diagnostics` 验证关闭后引擎、视口、文件、工具组、体、翻片监听和缓存字节均归零。第 20 章还会在 390 × 844 窗口重新加载，检查移动端入口。
 
+## 测量交互延迟
+
+```sh
+npm run build
+npm run perf
+PERF_LARGE=1 PERF_NAME=large npm run perf
+PERF_LARGE=1 PERF_ADAPTIVE=1 PERF_ONLY=VR PERF_NAME=vr-budget npm run perf
+```
+
+`scripts/perf.mjs` 使用独立 Chromium 进程和本机 Vite 预览，不上传影像。生产构建默认使用 GPU，记录 WebGL 渲染器。`PERF_SW=1` 会选择软件渲染。`PERF_DPR=2` 指定设备像素比，`PERF_MS=2000` 指定单次连续操作时长。多次比较时保持电源模式、浏览器、窗口、数据与场景一致，避免同时跑其他 GPU 任务。`PERF_DIST` 可指向另外一次构建的 dist 目录。使用 `PERF_NAME` 时每份结果单独写入 `artifacts/<名称>.json`。
+
+大体模用同一数据扩展到 512 × 512 × 144，像素间距同时改成 0.375 mm，体数据约 72 MiB。测试把合成文件存入 `artifacts/perf-dicom`，走正常本地导入路径。单击只测一次，其他操作预热后再录制。拖动主动窗为轴位，定位统计联动的冠状窗，斜切留到第 22 章。其余操作记录目标窗。通过 `counts` 可以看到其他视口有无意外重画。
+
+- `fps` 指第一条至最后一条输入之间，目标视口对应不同输入序号的提交数除以秒数。`frames` 包含最后一次输入在松手后的首次提交，故不一定等于 `fps` 乘时长。停在同一位置、未超过旋转阈值或同一帧合并输入都可能减少提交数。
+- `intervalP95` 是相邻有效提交间隔的第 95 百分位数。`delayP95` 统计最近一次输入的时间戳至对应 `IMAGE_RENDERED` 事件的时间。二者单位为毫秒，均不包含显示器物理扫描时间。脚本的滚轮事件发送速率受浏览器调度影响，需同时看 `inputs`，不能以此推断设备的最高刷新率。
+- `npm run verify -- 21` 检查未剖切时 VR 不重绘、原生采样间距加大后恢复。不要把绝对 fps 当成跨平台 CI 合格线。
+
 ## 基准要先审后用
 
 [轴位基准](tests/baselines/axial.png) 与 [VR 基准](tests/baselines/vr.png) 来自 1440 × 900、DPR 1 的桌面四窗。标记球中心 IJK = (51, 84, 92)，显示值 1400。拍摄时隐藏文字和覆盖层，固定初始相机、调窗及传递函数。对照剖切前、关闭剖切后的画面。对浏览器版本、操作系统、设备像素比或显卡实现的改变，先核对环境再判断结果。
@@ -64,7 +81,7 @@ node --test tests/07.test.mjs tests/13.test.mjs tests/17.test.mjs tests/20.test.
 
 ## GitHub Actions 与在线验收
 
-[工作流](.github/workflows/verify.yml) 在推送 `main` 时调用[章节校验](scripts/chapters.mjs)和[任务生成脚本](scripts/ci-matrix.mjs)。首个任务先校验 20 个主线提交的顺序与父子关系。后续任务各自检出指定 SHA，再安装该章的依赖、Playwright 浏览器与中文字体。每章执行 `npm run verify`，核对测试报告的章号、顺序和数量。单章失败不会取消其他任务。主线后续还有维护提交时，会另测当前提交。
+[工作流](.github/workflows/verify.yml) 在推送 `main` 时调用[章节校验](scripts/chapters.mjs)和[任务生成脚本](scripts/ci-matrix.mjs)。首个任务校验前 20 个主线提交的顺序与父子关系，之后沿第一父路径按章节标题取出扩展章节，跳过维护提交。后续任务各自检出指定 SHA，再安装该章的依赖、Playwright 浏览器与中文字体。每章执行 `npm run verify`，核对测试报告的章号、顺序和数量。单章失败不会取消其他任务。主线后续还有维护提交时，会另测当前提交。
 
 进入 [Course 运行记录](https://github.com/wangliang101/cursor-dicom-viewer/actions/workflows/verify.yml)，按章号和短 SHA 定位任务。下载对应产物，打开 `commit.txt`、`verify.log` 和 `results.json`。PR 默认只验收当前版本。手动运行时保留 `history` 选项可复验全部章节，取消勾选只运行当前版本。用两套锁文件在本地复验时，可设置 `BROWSER_CHANNEL=chrome` 使用已安装的 Chrome。
 

@@ -101,28 +101,16 @@ export async function openVolume(
       const marks = Object.fromEntries(planes.map((p) => [p, ortho(p).worldToCanvas(point)]))
       onProbe({ world: point, ijk, value, marks })
     }
-    // 等待双击时只保存世界坐标。新的定位命令（含滚轮）使上次单击失效。
-    let pendingPick = 0
-    function cancelPick() {
-      clearTimeout(pendingPick)
-    }
-    events.signal.addEventListener('abort', cancelPick, { once: true })
     function locate(target: Point, snap = true) {
-      cancelPick()
-      if (events.signal.aborted) return
       const ijk = utilities.transformWorldToIndex(data, target) as Point
       if (ijk.some((x, i) => !Number.isFinite(x) || x < 0 || x >= volume.dimensions[i])) return
       point = snap ? (utilities.transformIndexToWorld(data, ijk) as Point) : target
       for (const v of views) v.jumpToWorld(point)
-      engine.renderViewports([...planes])
       project()
     }
     function pick(v: VolumeViewport, e: MouseEvent) {
-      cancelPick()
-      if (e.detail > 1 || events.signal.aborted) return
       const box = v.element.getBoundingClientRect()
-      const target = v.canvasToWorld([e.clientX - box.left, e.clientY - box.top])
-      pendingPick = window.setTimeout(() => locate(target), 245)
+      locate(v.canvasToWorld([e.clientX - box.left, e.clientY - box.top]))
     }
     for (const v of views)
       bindWheel(
@@ -189,7 +177,7 @@ export async function openVolume(
       ortho,
       locate,
       pick,
-      cancelPick,
+      getPoint: () => point,
       center,
       dispose,
       project,
