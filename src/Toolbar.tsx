@@ -78,7 +78,7 @@ export function Toolbar({
         <div className="tools">
           <button
             aria-label="定位"
-            title="定位 / 斜切 · 悬停参考线，拖动圆柄旋转"
+            title="单击图像定位 · 拖参考线移位 · 拖圆柄旋转"
             disabled={mode === '2D'}
             aria-pressed={tool === '定位'}
             onClick={() => choose('定位')}

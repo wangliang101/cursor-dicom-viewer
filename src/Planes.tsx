@@ -2,6 +2,7 @@ import { planes, type Plane, type Probe } from './volume.ts'
 import { RotateCcw } from 'lucide-react'
 const labels = { axial: '轴位　AX', coronal: '冠状位　COR', sagittal: '矢状位　SAG' }
 const abbr = { axial: 'AX', coronal: 'COR', sagittal: 'SAG' }
+const tiltText = (angle: number) => angle.toFixed(1) + '°'
 export function Planes({ probe, paint }: { probe?: Probe; paint: (id: Plane) => React.ReactNode }) {
   return (
     <>
@@ -10,9 +11,14 @@ export function Planes({ probe, paint }: { probe?: Probe; paint: (id: Plane) => 
           <div className="canvas" />
           {paint(p)}
           <div className="caption">
-            {probe && probe.tilt[p] > 0.01
-              ? '斜位　' + abbr[p] + ' · ' + probe.tilt[p].toFixed(1) + '°'
-              : labels[p]}
+            {probe && probe.tilt[p] >= 0.05 ? (
+              <>
+                斜位　{abbr[p]}
+                <span className="angle-value">{tiltText(probe.tilt[p])}</span>
+              </>
+            ) : (
+              labels[p]
+            )}
           </div>
         </div>
       ))}
@@ -22,12 +28,21 @@ export function Planes({ probe, paint }: { probe?: Probe; paint: (id: Plane) => 
 export function ProbePanel({
   probe,
   marker,
+  active,
+  enable,
   restore,
 }: {
   probe: Probe
+  active: string
+  enable?: () => void
   marker?: () => void
   restore: () => void
 }) {
+  const fixed = planes.find((p) => p === active)
+  const others = planes
+    .filter((p) => p !== fixed)
+    .map((p) => abbr[p])
+    .join('、')
   return (
     <>
       <section id="orientation">
@@ -37,15 +52,34 @@ export function ProbePanel({
             <RotateCcw size={13} /> 回正
           </button>
         </h2>
-        <div className="angles">
+        <div className="angles" role="group" aria-label="各切面相对初始方向的倾角">
           {planes.map((p) => (
-            <span key={p} title={labels[p] + ' · 与初始法向的夹角'}>
+            <span
+              key={p}
+              data-plane={p}
+              aria-current={p === fixed ? 'true' : undefined}
+              title={labels[p] + ' · 与初始法向的夹角'}
+            >
               <small>{abbr[p]}</small>
-              {probe.tilt[p].toFixed(1)}°
+              <b>{tiltText(probe.tilt[p])}</b>
             </span>
           ))}
         </div>
-        <p>选中定位，悬停参考线。拖圆柄旋转，拖交点移位。</p>
+        {enable ? (
+          <button className="enable-cross" onClick={enable}>
+            启用定位 / 斜切
+          </button>
+        ) : (
+          <p>
+            {fixed ? (
+              <>
+                单击图像移动交点。在 {abbr[fixed]} 窗悬停参考线，拖圆柄旋转 {others}。
+              </>
+            ) : (
+              'VR 旋转独立。拖任一切面上的圆柄，可旋转另外两面。'
+            )}
+          </p>
+        )}
       </section>
       <section>
         <h2>体素探针</h2>
