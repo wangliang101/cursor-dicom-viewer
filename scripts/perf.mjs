@@ -1,3 +1,4 @@
+import { rotationHandle } from '../tests/crosshairs.mjs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -114,14 +115,14 @@ try {
       n,
     )
   const tasks = ['单击', '滚轮', '定位', '平移', '调窗', 'VR']
-  if (await page.getByRole('button', { name: '斜切', exact: true }).count()) tasks.push('斜切')
+  if (await page.locator('#orientation').count()) tasks.push('斜切')
   for (const tool of tasks) {
     if (env.PERF_ONLY && !env.PERF_ONLY.split(',').includes(tool)) continue
     await click('复位')
     if (!large) await click('定位标记球')
-    if (tool !== 'VR') await click(['单击', '滚轮'].includes(tool) ? '定位' : tool)
+    if (tool !== 'VR') await click(['单击', '滚轮', '斜切'].includes(tool) ? '定位' : tool)
     const id = tool === 'VR' ? 'vr' : 'axial',
-      pane = tool === '定位' || tool === '单击' ? 'coronal' : id
+      pane = ['定位', '单击', '斜切'].includes(tool) ? 'coronal' : id
     const box = await page.locator('#' + id + ' .canvas').boundingBox()
     const x = box.x + box.width / 2,
       y = box.y + box.height / 2
@@ -135,11 +136,14 @@ try {
       await page.waitForFunction((p) => document.querySelector('#ijk').textContent !== p, prev)
     } else {
       const wheel = tool === '滚轮'
+      const rotate = tool === '斜切' ? await rotationHandle(page, id) : null
       if (!wheel) await page.mouse.down()
       const move = async (t) =>
-        wheel
-          ? page.mouse.wheel(0, Math.floor(t / 400) % 2 === 0 ? 60 : -60)
-          : page.mouse.move(x + 85 * Math.sin(t / 230), y + 70 * Math.sin(t / 155))
+        rotate
+          ? rotate(0.72 * Math.sin(t / 280))
+          : wheel
+            ? page.mouse.wheel(0, Math.floor(t / 400) % 2 === 0 ? 60 : -60)
+            : page.mouse.move(x + 85 * Math.sin(t / 230), y + 70 * Math.sin(t / 155))
       for (let t = -300; t <= 0; t += 30) await move(t)
       await quantum(3)
       await start()
@@ -196,6 +200,13 @@ try {
     ),
   )
   if (errors.length) throw Error(errors[0])
+  if (!results.length) throw Error('没有匹配的性能场景')
+  if (await page.locator('#orientation').count()) {
+    for (const row of results) {
+      if (!row.frames) throw Error(row.tool + ' 未检测到目标窗更新')
+      if (row.tool !== 'VR' && row.counts.vr > 0) throw Error(row.tool + ' 导致额外的 VR 重绘')
+    }
+  }
 } finally {
   await browser?.close()
   await new Promise((r) => server.httpServer.close(r))

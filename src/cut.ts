@@ -1,3 +1,4 @@
+import { dot } from './geometry.ts'
 import vtkPlane from '@kitware/vtk.js/Common/DataModel/Plane'
 import type { Types, VolumeViewport3D } from '@cornerstonejs/core'
 export function createCut(actor: Types.VolumeActor, view: VolumeViewport3D, signal: AbortSignal) {
@@ -18,10 +19,18 @@ export function createCut(actor: Types.VolumeActor, view: VolumeViewport3D, sign
     },
     { once: true },
   )
-  return function cut(enabled: boolean, origin: Types.Point3) {
+  return function cut(enabled: boolean, origin: Types.Point3, coronal: Types.Point3) {
     if (!enabled && !active) return
     if (enabled) {
-      if (active && Math.abs(plane.getOrigin()[1] - origin[1]) < 1e-4) return
+      const n = coronal.map((x) => -x) as Types.Point3
+      if (
+        active &&
+        dot(plane.getNormal(), n) > 1 - 1e-8 &&
+        Math.abs(dot(n, plane.getOrigin()) - dot(n, origin)) < 1e-4
+      )
+        return
+      plane.setNormal(...n)
+      view.element.dataset.cutNormal = n.join(',')
       plane.setOrigin(...origin)
       if (!active) mapper.addClippingPlane(plane)
       active = true

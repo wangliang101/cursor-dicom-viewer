@@ -40,7 +40,7 @@ export async function inspectMarker({ loc, wait }) {
       }
     }
     assert(n > 50 && n < width * height * 0.02, id + ' 亮球面积异常 ' + n)
-    const cross = await loc('#' + id + ' .overlay circle').boundingBox()
+    const cross = await loc('#' + id + ' .canvas svg circle[r="2.5"]').boundingBox()
     const dx = box.x + sx / n - cross.x - cross.width / 2
     const dy = box.y + sy / n - cross.y - cross.height / 2
     const error = Math.hypot(dx, dy)
