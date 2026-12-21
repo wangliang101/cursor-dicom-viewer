@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect } from 'react'
 import { Layers, PanelLeft, FolderOpen } from 'lucide-react'
 import { Sample } from './Sample.tsx'
-import { header, type Slice } from './geometry.ts'
+import { header, order, normal, dot, type Slice } from './geometry.ts'
 import { makeSlice, makeSeries } from './phantom.ts'
 import { openStack, type Stack } from './engine.ts'
 import { useSize } from './useSize.ts'
@@ -16,11 +16,15 @@ export function App() {
   const [session, setSession] = useState<Stack>()
   const [index, setIndex] = useState(0)
   const [error, setError] = useState('')
-  async function read(list: File[]) {
+  async function read(list: File[], physical = true) {
     if (!list.length) return
     try {
       const slices = await Promise.all(list.map(header))
-      setRows(slices.sort((a, b) => (a.instance ?? 0) - (b.instance ?? 0)))
+      setRows(
+        physical && slices.length >= 3
+          ? order(slices).slices
+          : slices.sort((a, b) => (a.instance ?? 0) - (b.instance ?? 0)),
+      )
     } catch {
       setError('解码失败，请重新选择文件')
     }
@@ -57,7 +61,10 @@ export function App() {
     }
   }, [rows])
   const row = rows[index]
-  const delta = index && row ? (row.ipp[2] - rows[index - 1].ipp[2]).toFixed(1) : '—'
+  const delta =
+    index && row
+      ? (dot(row.ipp, normal(row.iop)) - dot(rows[index - 1].ipp, normal(row.iop))).toFixed(1)
+      : '—'
   return (
     <>
       <header>
@@ -87,7 +94,10 @@ export function App() {
           <aside>
             <h2>序列</h2>
             <button onClick={() => read([makeSlice(92)])}>合成样片</button>
-            <button id="numeric" onClick={() => read(makeSeries())}>
+            <button id="physical" onClick={() => read(makeSeries())}>
+              按物理位置
+            </button>
+            <button id="numeric" onClick={() => read(makeSeries(), false)}>
               按实例号（反例）
             </button>
             <Sample />

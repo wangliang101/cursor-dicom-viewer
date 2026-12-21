@@ -63,3 +63,91 @@ export async function header(file: File): Promise<Slice> {
     ].join('/'),
   }
 }
+export function dot(a: number[], b: number[]) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+export function normal(iop: number[]) {
+  const [a, b, c, d, e, f] = iop
+  const n = [b * f - c * e, c * d - a * f, a * e - b * d]
+  const length = Math.hypot(...n)
+  if (
+    Math.abs(Math.hypot(a, b, c) - 1) > 0.001 ||
+    Math.abs(Math.hypot(d, e, f) - 1) > 0.001 ||
+    Math.abs(a * d + b * e + c * f) > 0.001 ||
+    !Number.isFinite(length)
+  )
+    throw Error('方向余弦不正交或未归一。')
+  return n.map((x) => x / length)
+}
+
+export function order(input: Slice[]) {
+  if (input.length < 3) throw Error('建体至少选择 3 张切片。单张文件请打开第一课。')
+  const ref = input[0]
+  const ids = new Set<string>()
+  for (const s of input) {
+    if (!s.study || !s.series || !s.frame || !s.sop)
+      throw Error('缺少检查、序列、参考坐标系或实例 UID。')
+    if (s.study !== ref.study || s.series !== ref.series || s.frame !== ref.frame)
+      throw Error('混入其他检查、序列或参考坐标系，请只选择一组 CT。')
+    if (ids.has(s.sop)) throw Error('重复的 SOP Instance UID。')
+    ids.add(s.sop)
+    if (
+      s.ipp.length !== 3 ||
+      s.iop.length !== 6 ||
+      s.spacing.length !== 2 ||
+      ![...s.ipp, ...s.iop, ...s.spacing].every(Number.isFinite) ||
+      s.spacing.some((x) => x <= 0)
+    )
+      throw Error('缺少或无效的 IPP、IOP 或 Pixel Spacing。')
+    normal(s.iop)
+    if (
+      s.rows !== ref.rows ||
+      s.cols !== ref.cols ||
+      s.pixelType !== ref.pixelType ||
+      s.spacing.some((x, i) => Math.abs(x - ref.spacing[i]) > 0.0001) ||
+      s.iop.some((x, i) => Math.abs(x - ref.iop[i]) > 0.0001)
+    )
+      throw Error('矩阵、像素编码、间距或方向不一致。')
+  }
+  const n = normal(ref.iop)
+  const slices = input.slice().sort((a, b) => dot(a.ipp, n) - dot(b.ipp, n))
+  const positions = slices.map((s) => dot(s.ipp, n))
+  const gaps = positions.slice(1).map((x, i) => x - positions[i])
+  if (gaps.some((g) => g < 0.001)) throw Error('重复层位或多个时相。')
+  const sorted = gaps.slice().sort((a, b) => a - b)
+  const middle = Math.floor(sorted.length / 2)
+  const step = (sorted[middle] + sorted[sorted.length - 1 - middle]) / 2
+  const tolerance = Math.max(0.01, step * 0.01) // 本例的工程容差，单位 mm
+  for (const [k, s] of slices.entries()) {
+    const distance = positions[k] - positions[0]
+    if (
+      (k && Math.abs(gaps[k - 1] - step) > tolerance) ||
+      Math.abs(distance - k * step) > tolerance
+    )
+      throw Error('层间距不规则，可能缺片。请检查数据或先重采样。')
+    const residual = s.ipp.map((x, i) => x - slices[0].ipp[i] - distance * n[i])
+    if (Math.hypot(...residual) > 0.05) throw Error('存在面内漂移，需先校正倾斜或重采样。')
+  }
+  return { slices, step, positions, n }
+}
+
+export async function inspect(files: File[]) {
+  if (
+    files.length > 512 ||
+    files.some((f) => f.size > 16 * 1024 * 1024) ||
+    files.reduce((sum, f) => sum + f.size, 0) > 256 * 1024 * 1024
+  )
+    throw Error('本实验限 512 张、单文件 16 MiB、合计 256 MiB。')
+  const slices: Slice[] = []
+  for (const file of files) {
+    try {
+      slices.push(await header(file))
+    } catch (err) {
+      throw err instanceof Error ? err : Error('文件无法解析，请仅选择 DICOM Part 10 文件。')
+    }
+  }
+  const result = order(slices)
+  if (slices[0].rows * slices[0].cols * slices.length > 64 * 1024 * 1024)
+    throw Error('超出教学版 64 Mi 体素上限。')
+  return result
+}
