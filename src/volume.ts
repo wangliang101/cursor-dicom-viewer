@@ -14,6 +14,7 @@ import { wadouri } from '@cornerstonejs/dicom-image-loader'
 import { boot, release } from './engine.ts'
 import type { Series } from './catalog.ts'
 
+import { registerVR } from './vr.ts'
 export const planes = ['axial', 'coronal', 'sagittal'] as const
 export type Plane = (typeof planes)[number]
 export type Point = Types.Point3
@@ -42,6 +43,7 @@ export async function openVolume(
   onProbe: (p: Probe) => void,
 ) {
   boot()
+  registerVR()
   if (!series.step || getShouldUseCPURendering()) throw Error('重建需要规则序列和 WebGL 2')
   const key = crypto.randomUUID(),
     volumeId = 'local:' + key
@@ -123,20 +125,35 @@ export async function openVolume(
         { signal: events.signal, passive: false },
       )
     locate(center)
+    // 引擎有待绘制帧时 resize 可能提前返回。等缓冲区与 CSS 尺寸吻合再投影十字线。
+    function syncSize(remaining = 12) {
+      if (events.signal.aborted) return
+      engine.resize(true, true)
+      const mismatch = engine
+        .getViewports()
+        .some(
+          ({ canvas }) =>
+            canvas.clientWidth > 2 &&
+            canvas.clientHeight > 2 &&
+            (canvas.width !== Math.round(canvas.clientWidth * devicePixelRatio) ||
+              canvas.height !== Math.round(canvas.clientHeight * devicePixelRatio)),
+        )
+      if (mismatch && remaining > 0) {
+        frame = requestAnimationFrame(() => syncSize(remaining - 1))
+        return
+      }
+      project()
+    }
     observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        if (!events.signal.aborted) {
-          engine.resize(true, true)
-          project()
-        }
-      })
+      frame = requestAnimationFrame(() => syncSize())
     })
     views.forEach((v) => observer!.observe(v.element))
     engine.render()
     signal.addEventListener('abort', dispose, { once: true })
     return {
       views,
+      engine,
       ortho,
       locate,
       pick,

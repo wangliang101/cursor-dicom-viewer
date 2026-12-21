@@ -11,6 +11,7 @@ import { setWindow, bindNavigation, type MouseTool } from './tools.ts'
 import { standard, type WindowLevel } from './window.ts'
 import { Planes, ProbePanel } from './Planes.tsx'
 import { openVolume, type Probe, type Scene } from './volume.ts'
+import { mountVR, type VR } from './vr.ts'
 const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
@@ -22,10 +23,29 @@ export function App() {
   const [current, setCurrent] = useState<Series>()
   const [notice, setNotice] = useState('')
   const rows = current?.rows ?? EMPTY
-  const [mode, setMode] = useState<'2D' | 'MPR'>('2D')
+  const [mode, setMode] = useState<'2D' | 'MPR' | 'MPR + VR'>('2D')
   const [probe, setProbe] = useState<Probe>()
   const [scene, setScene] = useState<Scene>()
   const [progress, setProgress] = useState('')
+  const vrEl = useRef<HTMLDivElement>(null)
+  const [vr, setVR] = useState<VR>()
+  const quad = mode === 'MPR + VR'
+  useEffect(() => {
+    setVR(undefined)
+    if (!scene || scene.signal.aborted || !quad) return
+    const controller = new AbortController()
+    mountVR(scene, vrEl.current!, controller.signal)
+      .then((v) => {
+        if (!v.signal.aborted) setVR(v)
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted && !scene.signal.aborted) {
+          setError('体绘制不可用 · ' + e.message)
+          setMode('MPR')
+        }
+      })
+    return () => controller.abort()
+  }, [quad, scene])
   const flat = mode === '2D'
   function select(s: Series) {
     setMode('2D')
@@ -157,6 +177,7 @@ export function App() {
       v.render()
     })
     scene?.project()
+    if (vr && !vr.signal.aborted) vr.reset()
   }
   const row = rows[index]
   return (
@@ -197,6 +218,15 @@ export function App() {
         >
           MPR
         </button>
+        <button
+          disabled={!current?.step}
+          onClick={() => {
+            setMode('MPR + VR')
+            choose('定位')
+          }}
+        >
+          MPR + VR
+        </button>
         {!flat && (
           <button aria-pressed={tool === '定位'} onClick={() => choose('定位')}>
             定位
@@ -232,7 +262,16 @@ export function App() {
               </div>
             </div>
           ) : (
-            <Planes probe={probe} />
+            <>
+              <Planes probe={probe} />
+              {quad && (
+                <div id="vr" className="pane">
+                  <div ref={vrEl} className="canvas" />
+                  <div className="caption">体绘制　VR</div>
+                  <div className="detail">左键旋转　右键缩放</div>
+                </div>
+              )}
+            </>
           )}
           {error && <p role="alert">{error}</p>}
         </div>
