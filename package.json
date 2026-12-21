@@ -1,49 +1,33 @@
 {
-  "name": "cursor-dicom-viewer",
+  "name": "dicom-studio-course",
+  "version": "1.0.0",
   "private": true,
-  "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "lint": "eslint src",
-    "lint:fix": "eslint src --fix",
-    "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,json,css,scss,md}\""
+    "test": "node --test tests/*.test.mjs",
+    "verify": "node scripts/verify.mjs",
+    "browser": "node tests/browser/run.mjs",
+    "format": "prettier --write src tests scripts vite.config.ts"
   },
   "dependencies": {
-    "@ant-design/icons": "^5.5.1",
-    "@cornerstonejs/core": "^3.0.4",
-    "@cornerstonejs/dicom-image-loader": "^3.0.4",
-    "@cornerstonejs/streaming-image-volume-loader": "^1.86.0",
-    "@cornerstonejs/tools": "^3.0.4",
-    "@kitware/vtk.js": "32.9.0",
-    "@originjs/vite-plugin-commonjs": "^1.0.3",
-    "antd": "^5.21.5",
-    "axios": "^1.7.7",
-    "cornerstone-wado-image-loader": "^4.13.2",
-    "dcmjs": "^0.34.5",
-    "dicom-parser": "^1.8.21",
-    "less": "^4.2.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^6.27.0",
-    "zustand": "^5.0.0"
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@eslint/js": "^9.13.0",
-    "@types/react": "^18.3.11",
-    "@types/react-dom": "^18.3.1",
-    "@typescript-eslint/eslint-plugin": "^8.11.0",
-    "@typescript-eslint/parser": "^8.11.0",
-    "@vitejs/plugin-react": "^4.3.3",
-    "eslint": "^9.13.0",
-    "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-react": "^7.37.2",
-    "eslint-plugin-react-hooks": "^5.0.0",
-    "eslint-plugin-react-refresh": "^0.4.13",
-    "globals": "^15.11.0",
-    "prettier": "^3.3.3",
-    "vite": "^5.4.9"
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "playwright": "1.66.1",
+    "pngjs": "7.0.0",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
   }
 }

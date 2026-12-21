@@ -1,0 +1,140 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  font:
+    14px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  color-scheme: dark;
+  color: #eef5fb;
+  background: #080d13;
+  --hi: #56e2ca;
+  --line: #293440;
+  --side: #111821;
+  --muted: #9daec1;
+  --mono: ui-monospace, Menlo, monospace;
+}
+#root {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: 76px minmax(0, 1fr) 32px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+header,
+footer,
+.brand,
+button,
+main {
+  display: flex;
+  align-items: center;
+}
+header,
+footer {
+  padding: 0 16px;
+  gap: 16px;
+  background: linear-gradient(#19222d, #111821);
+  border-bottom: 1px solid var(--line);
+}
+footer {
+  border: 0;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+.brand {
+  font-weight: 650;
+  font-size: 19px;
+  letter-spacing: -0.45px;
+  gap: 9px;
+  white-space: nowrap;
+}
+.brand svg {
+  stroke: var(--hi);
+  width: 30px;
+  height: 30px;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  flex: none;
+  gap: 6px;
+  justify-content: center;
+  border-radius: 6px;
+  background: none;
+  border: 1px solid transparent;
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover:not(:disabled) {
+  background: #273543;
+}
+button[aria-pressed='true'] {
+  background: #183a39;
+  color: var(--hi);
+  border-color: #296358;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2px solid var(--hi);
+  outline-offset: -2px;
+}
+main {
+  position: relative;
+  align-items: stretch;
+  min-height: 0;
+}
+aside {
+  background: var(--side);
+  width: 200px;
+  flex: none;
+  overflow: auto;
+  padding: 14px;
+  border-right: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+h2 {
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+small {
+  font-size: 12px;
+  color: var(--muted);
+}
+#primary {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #030609;
+}
+.empty {
+  text-align: center;
+  color: var(--muted);
+}
+.empty svg,
+strong {
+  color: var(--hi);
+}
+.empty h1 {
+  color: white;
+  font-size: 24px;
+}
+output {
+  font-family: var(--mono);
+}

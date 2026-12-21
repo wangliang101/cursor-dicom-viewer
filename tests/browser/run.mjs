@@ -1,0 +1,101 @@
+import { chromium } from 'playwright'
+import { preview } from 'vite'
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { PNG } from 'pngjs'
+
+const out = 'artifacts'
+mkdirSync(out, { recursive: true })
+const chosen = process.argv[2]
+const chapters = readdirSync('tests/browser')
+  .filter((x) => /^\d\d\.mjs$/.test(x) && (!chosen || x === chosen + '.mjs'))
+  .sort()
+assert.ok(chapters.length, '没有匹配到章节')
+const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
+const base = 'http://127.0.0.1:' + server.httpServer.address().port + '/'
+const useSystem =
+  process.env.BROWSER_CHANNEL || (!existsSync(chromium.executablePath()) ? 'chrome' : undefined)
+let browser
+const result = []
+try {
+  browser = await chromium.launch({
+    headless: true,
+    channel: useSystem,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  })
+  console.log('Chromium', browser.version())
+  for (const f of chapters) {
+    const id = f.slice(0, 2)
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    })
+    const page = await context.newPage(),
+      errors = []
+    page.setDefaultTimeout(14000)
+    page.on('pageerror', (e) => {
+      errors.push(e.message)
+      console.error(e.stack?.slice(0, 470))
+    })
+    page.on('request', (r) => {
+      if (/^https?:/.test(r.url()) && !r.url().startsWith(base)) errors.push('非本地请求')
+    })
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') console.log(msg.text().slice(0, 160))
+    })
+    const loc = (q) => page.locator(q)
+    const click = (name) => page.getByRole('button', { name, exact: true }).click()
+    const txt = (q) => loc(q).innerText()
+    const wait = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 20000 })
+    const shot = async () => page.screenshot({ path: out + '/' + id + '.png' })
+    const drag = async (q, dx, dy, steps = 5) => {
+      const b = await loc(q).boundingBox()
+      const x = b.x + b.width * 0.5,
+        y = b.y + b.height * 0.5
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + dx, y + dy, { steps })
+      await page.mouse.up()
+    }
+    const pixels = async (q) => PNG.sync.read(await loc(q).screenshot()).data
+    const loaded = async (q) => {
+      const a = await pixels(q)
+      let dark = 0,
+        bright = 0
+      for (let i = 0; i < a.length; i += 4) {
+        if (a[i] < 24) dark++
+        if (a[i] > 130) bright++
+      }
+      assert(dark > 50 && bright > 50, q + ' 缺少有效画面 ' + dark + '/' + bright)
+      return a
+    }
+    const start = Date.now()
+    try {
+      const { default: test } = await import('./' + f)
+      await page.goto(base)
+      await test({ page, loc, click, txt, wait, shot, drag, pixels, loaded, assert, base })
+      assert.deepEqual(errors, [])
+      result.push({ id, ms: Date.now() - start, passed: true })
+      console.log('PASS ch' + id, Date.now() - start + ' ms')
+    } catch (e) {
+      await page.screenshot({ path: out + '/' + id + '-failed.png' }).catch(() => {})
+      console.error(
+        'FAIL ch' + id,
+        await loc('body')
+          .innerText()
+          .then((x) => x.slice(0, 550))
+          .catch(() => ''),
+      )
+      throw e
+    } finally {
+      await context.close()
+    }
+  }
+  writeFileSync(
+    out + '/results.json',
+    JSON.stringify({ browser: browser.version(), result }, null, 2),
+  )
+} finally {
+  await browser?.close()
+  await new Promise((resolve) => server.httpServer.close(resolve))
+}
