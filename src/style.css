@@ -428,3 +428,20 @@ select {
 .segments + .slider {
   margin-top: 10px;
 }
+.ruler {
+  fill: #ffc86a;
+  color: #ffc86a;
+}
+.ruler line {
+  stroke: #ffc86a;
+  stroke-width: 1.6;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+.ruler text {
+  font: 600 13px var(--mono);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #131418;
+  stroke-width: 3px;
+}

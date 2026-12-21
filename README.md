@@ -1,8 +1,8 @@
 # Dicom Studio · 从零实现 Web DICOM Viewer
 
-第 14 章 · 沿着冠状面剖开三维体
+第 15 章 · 放大两倍，量出的线为什么还是 10 毫米
 
-![当前章节运行画面](chapters/images/14.png)
+![当前章节运行画面](chapters/images/15.png)
 
 本地教学工作台。推荐 Node.js 24 和带 WebGL 2 的 Chrome。内置数据均为合成示例，不能用于诊疗。原项目保留在 `main`，`course/season-1` 分支按章累积。每章精确源码见对应的 Git 标签，正文中的相对路径指向当前检出版本。
 
@@ -14,11 +14,11 @@ npm run dev
 在另一个终端内可独立验证。首次没有安装 Chrome 时先执行 `npx playwright install chromium`。可通过环境变量 `BROWSER_CHANNEL=chrome` 指定本机 Chrome。
 
 ```sh
-npm run verify -- 14
+npm run verify -- 15
 npm run verify
 ```
 
-第一条执行本章的类型检查、构建及配套用例。第二条还覆盖此前章节。浏览器检查会临时启动本机预览，结束后关闭。成功记录与截图在 `artifacts/`。用 `git worktree add --detach ../read-14 ch14` 可单独取出本章，进入新目录后按锁文件重装。
+第一条执行本章的类型检查、构建及配套用例。第二条还覆盖此前章节。浏览器检查会临时启动本机预览，结束后关闭。成功记录与截图在 `artifacts/`。用 `git worktree add --detach ../read-15 ch15` 可单独取出本章，进入新目录后按锁文件重装。
 
 ## 从空白页读到有序切片
 
@@ -42,6 +42,8 @@ npm run verify
 - [第 12 章　用不透明度曲线单独留下亮球](chapters/12.md)
 - [第 13 章　同一颗球，为什么 MIP 看得见、MinIP 看不见](chapters/13.md)
 - [第 14 章　沿着冠状面剖开三维体](chapters/14.md)
+- [第 15 章　放大两倍，量出的线为什么还是 10 毫米](chapters/15.md)
+
 
 使用 `npm run sample` 可在 `samples/` 中生成 144 张 Part 10 教学文件。
 
