@@ -13,6 +13,9 @@ import { standard, type WindowLevel } from './window.ts'
 import { Planes, ProbePanel } from './Planes.tsx'
 import { openVolume, type Probe, type Scene } from './volume.ts'
 import { mountVR, type VR } from './vr.ts'
+import { utilities } from '@cornerstonejs/core'
+import { TransferPanel } from './TransferPanel.tsx'
+import { transfer, defaultTF } from './transfer.ts'
 const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
@@ -30,6 +33,12 @@ export function App() {
   const [progress, setProgress] = useState('')
   const vrEl = useRef<HTMLDivElement>(null)
   const [vr, setVR] = useState<VR>()
+  const [tf, setTF] = useState(defaultTF)
+  useEffect(() => {
+    if (!vr || vr.signal.aborted) return
+    utilities.applyPreset(vr.actor, transfer(tf))
+    vr.view.render()
+  }, [vr, tf])
   const quad = mode === 'MPR + VR'
   useEffect(() => {
     setVR(undefined)
@@ -177,6 +186,7 @@ export function App() {
     return () => remove.forEach((f) => f())
   }, [session, scene, tool, flat])
   function reset() {
+    setTF(defaultTF)
     update(standard)
     views().forEach((v) => {
       v.resetCamera()
@@ -298,6 +308,7 @@ export function App() {
               marker={current?.demo ? () => scene.locate([-45, -12, 24]) : undefined}
             />
           )}
+          {quad && vr && <TransferPanel value={tf} onChange={setTF} />}
           <WindowControls value={voi} onChange={update} />
         </aside>
       </main>
