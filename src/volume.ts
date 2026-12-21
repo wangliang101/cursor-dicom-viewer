@@ -33,11 +33,13 @@ async function decode(ids: string[], signal: AbortSignal, progress: (s: string) 
   if (ids.some((id) => !cache.getImage(id))) throw Error('缓存容量不足，请减少输入文件')
 }
 
+export type Probe = { world: Point; ijk: Point; value: number; marks: Record<string, Types.Point2> }
 export async function openVolume(
   root: HTMLElement,
   series: Series,
   signal: AbortSignal,
   progress: (s: string) => void,
+  onProbe: (p: Probe) => void,
 ) {
   boot()
   if (!series.step || getShouldUseCPURendering()) throw Error('重建需要规则序列和 WebGL 2')
@@ -89,25 +91,38 @@ export async function openVolume(
       data,
       volume.dimensions.map((v) => Math.floor(v / 2)) as Point,
     ) as Point
-    function project() {}
-    for (const v of views) {
-      v.jumpToWorld(center)
+    let point = center
+    function project() {
+      if (events.signal.aborted) return
+      const ijk = utilities.transformWorldToIndex(data, point) as Point
+      const value = Number(volume.voxelManager!.getAtIJKPoint(ijk))
+      const marks = Object.fromEntries(planes.map((p) => [p, ortho(p).worldToCanvas(point)]))
+      onProbe({ world: point, ijk, value, marks })
+    }
+    function locate(target: Point, snap = true) {
+      const ijk = utilities.transformWorldToIndex(data, target) as Point
+      if (ijk.some((x, i) => !Number.isFinite(x) || x < 0 || x >= volume.dimensions[i])) return
+      point = snap ? (utilities.transformIndexToWorld(data, ijk) as Point) : target
+      for (const v of views) v.jumpToWorld(point)
+      engine.renderViewports([...planes])
+      project()
+    }
+    function pick(v: VolumeViewport, e: MouseEvent) {
+      const box = v.element.getBoundingClientRect()
+      locate(v.canvasToWorld([e.clientX - box.left, e.clientY - box.top]))
+    }
+    for (const v of views)
       v.element.addEventListener(
         'wheel',
         (e) => {
           e.preventDefault()
           const normal = v.getCamera().viewPlaneNormal!
           const jump = utilities.getSpacingInNormalDirection(volume, normal)
-          v.jumpToWorld(
-            v
-              .getCamera()
-              .focalPoint!.map((x, i) => x + normal[i] * jump * Math.sign(e.deltaY)) as Point,
-          )
-          v.render()
+          locate(point.map((x, i) => x + normal[i] * jump * Math.sign(e.deltaY)) as Point, false)
         },
         { signal: events.signal, passive: false },
       )
-    }
+    locate(center)
     observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
@@ -120,7 +135,18 @@ export async function openVolume(
     views.forEach((v) => observer!.observe(v.element))
     engine.render()
     signal.addEventListener('abort', dispose, { once: true })
-    return { views, ortho, dispose, project, volume, volumeId, signal: events.signal }
+    return {
+      views,
+      ortho,
+      locate,
+      pick,
+      center,
+      dispose,
+      project,
+      volume,
+      volumeId,
+      signal: events.signal,
+    }
   } catch (error) {
     dispose()
     throw error

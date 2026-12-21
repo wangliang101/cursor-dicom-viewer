@@ -1,6 +1,6 @@
 import type { StackViewport, VolumeViewport } from '@cornerstonejs/core'
 import { range, dragWindow, type WindowLevel } from './window.ts'
-export type MouseTool = '调窗' | '缩放' | '平移'
+export type MouseTool = '调窗' | '缩放' | '平移' | '定位'
 export type PlaneView = StackViewport | VolumeViewport
 export function setWindow(views: PlaneView[], value: WindowLevel) {
   const { lower, upper } = range(value)

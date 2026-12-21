@@ -57,17 +57,27 @@ try {
       await page.mouse.move(x + dx, y + dy, { steps })
       await page.mouse.up()
     }
-    const pixels = async (q) => PNG.sync.read(await loc(q).screenshot()).data
+    // Locator.screenshot 会把邻近的十字线、标题和标注一起截入。只读影像本身。
+    const pixels = async (q) =>
+      PNG.sync.read(
+        await loc(q).screenshot({
+          style:
+            '.pane > :not(.canvas) {visibility: hidden !important} .canvas svg {visibility: hidden !important}',
+        }),
+      ).data
     const loaded = async (q) => {
-      const a = await pixels(q)
-      let dark = 0,
-        bright = 0
-      for (let i = 0; i < a.length; i += 4) {
-        if (a[i] < 24) dark++
-        if (a[i] > 130) bright++
+      const deadline = Date.now() + 5500
+      for (;;) {
+        const a = await pixels(q)
+        let dark = 0,
+          bright = 0
+        for (let i = 0; i < a.length; i += 4) {
+          if (a[i] < 24) dark++
+          if (a[i] > 130) bright++
+        }
+        if (dark > 50 && bright > 50) return a
+        assert(Date.now() < deadline, q + ' 画布缺少结构 ' + dark + '/' + bright)
       }
-      assert(dark > 50 && bright > 50, q + ' 缺少有效画面 ' + dark + '/' + bright)
-      return a
     }
     const start = Date.now()
     try {

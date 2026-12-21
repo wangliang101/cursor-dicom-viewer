@@ -9,8 +9,8 @@ import { useSize } from './useSize.ts'
 import { Navigation, WindowControls } from './Controls.tsx'
 import { setWindow, bindNavigation, type MouseTool } from './tools.ts'
 import { standard, type WindowLevel } from './window.ts'
-import { Planes } from './Planes.tsx'
-import { openVolume, type Scene } from './volume.ts'
+import { Planes, ProbePanel } from './Planes.tsx'
+import { openVolume, type Probe, type Scene } from './volume.ts'
 const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
@@ -23,11 +23,13 @@ export function App() {
   const [notice, setNotice] = useState('')
   const rows = current?.rows ?? EMPTY
   const [mode, setMode] = useState<'2D' | 'MPR'>('2D')
+  const [probe, setProbe] = useState<Probe>()
   const [scene, setScene] = useState<Scene>()
   const [progress, setProgress] = useState('')
   const flat = mode === '2D'
   function select(s: Series) {
     setMode('2D')
+    choose('调窗')
     setError('')
     setCurrent(s)
   }
@@ -98,11 +100,12 @@ export function App() {
   }, [rows, flat])
   useEffect(() => {
     setScene(undefined)
+    setProbe(undefined)
     if (flat || !current) return
     setError('')
     setProgress('准备三面重建')
     const abort = new AbortController()
-    openVolume(primary.current!, current, abort.signal, setProgress)
+    openVolume(primary.current!, current, abort.signal, setProgress, setProbe)
       .then((v) => {
         if (!abort.signal.aborted) setScene(v)
       })
@@ -129,6 +132,13 @@ export function App() {
     setWindow(views(), voi)
   }, [session, scene, voi, index])
   useEffect(() => {
+    if (tool === '定位') {
+      const events = new AbortController()
+      if (scene && !flat)
+        for (const v of scene.views)
+          v.element.addEventListener('click', (e) => scene.pick(v, e), { signal: events.signal })
+      return () => events.abort()
+    }
     const remove = views().map((v) =>
       bindNavigation(
         v,
@@ -139,7 +149,7 @@ export function App() {
       ),
     )
     return () => remove.forEach((f) => f())
-  }, [session, scene, tool])
+  }, [session, scene, tool, flat])
   function reset() {
     update(standard)
     views().forEach((v) => {
@@ -170,10 +180,28 @@ export function App() {
             e.target.value = ''
           }}
         />
-        <button onClick={() => setMode('2D')}>2D</button>
-        <button disabled={!current?.step} onClick={() => setMode('MPR')}>
+        <button
+          onClick={() => {
+            setMode('2D')
+            choose('调窗')
+          }}
+        >
+          2D
+        </button>
+        <button
+          disabled={!current?.step}
+          onClick={() => {
+            setMode('MPR')
+            choose('定位')
+          }}
+        >
           MPR
         </button>
+        {!flat && (
+          <button aria-pressed={tool === '定位'} onClick={() => choose('定位')}>
+            定位
+          </button>
+        )}
         <Navigation tool={tool} choose={choose} reset={reset} />
         <button aria-label="序列栏" aria-pressed={left} onClick={() => setLeft(!left)}>
           <PanelLeft />
@@ -204,7 +232,7 @@ export function App() {
               </div>
             </div>
           ) : (
-            <Planes />
+            <Planes probe={probe} />
           )}
           {error && <p role="alert">{error}</p>}
         </div>
@@ -214,6 +242,12 @@ export function App() {
               <h2>共享体数据</h2>
               <small id="dims">{scene.volume.dimensions.join(' × ')}</small>
             </section>
+          )}
+          {probe && scene && (
+            <ProbePanel
+              probe={probe}
+              marker={current?.demo ? () => scene.locate([-45, -12, 24]) : undefined}
+            />
           )}
           <WindowControls value={voi} onChange={update} />
         </aside>
