@@ -1,8 +1,8 @@
 # Dicom Studio · 从零实现 Web DICOM Viewer
 
-第 03 章 · 第一张 DICOM 为什么是黑的
+第 04 章 · 滚一格，为什么跳了 42 毫米
 
-![当前章节运行画面](chapters/images/03.png)
+![当前章节运行画面](chapters/images/04.png)
 
 本地教学工作台。推荐 Node.js 24 和带 WebGL 2 的 Chrome。内置数据均为合成示例，不能用于诊疗。原项目保留在 `main`，`course/season-1` 分支按章累积。每章精确源码见对应的 Git 标签，正文中的相对路径指向当前检出版本。
 
@@ -14,16 +14,17 @@ npm run dev
 在另一个终端内可独立验证。首次没有安装 Chrome 时先执行 `npx playwright install chromium`。可通过环境变量 `BROWSER_CHANNEL=chrome` 指定本机 Chrome。
 
 ```sh
-npm run verify -- 03
+npm run verify -- 04
 npm run verify
 ```
 
-第一条执行本章的类型检查、构建及配套用例。第二条还覆盖此前章节。浏览器检查会临时启动本机预览，结束后关闭。成功记录与截图在 `artifacts/`。用 `git worktree add --detach ../read-03 ch03` 可单独取出本章，进入新目录后按锁文件重装。
+第一条执行本章的类型检查、构建及配套用例。第二条还覆盖此前章节。浏览器检查会临时启动本机预览，结束后关闭。成功记录与截图在 `artifacts/`。用 `git worktree add --detach ../read-04 ch04` 可单独取出本章，进入新目录后按锁文件重装。
 
 ## 从空白页读到有序切片
 
 - [第 01 章　从空目录搭起影像工作台](chapters/01.md)
 - [第 02 章　在 144 张合成切片中放一颗标记球](chapters/02.md)
 - [第 03 章　第一张 DICOM 为什么是黑的](chapters/03.md)
+- [第 04 章　滚一格，为什么跳了 42 毫米](chapters/04.md)
 
 使用 `npm run sample` 可在 `samples/` 中生成 144 张 Part 10 教学文件。
