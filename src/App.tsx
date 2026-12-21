@@ -6,6 +6,9 @@ import { makeSlice, makeSeries } from './phantom.ts'
 import { openStack, type Stack } from './engine.ts'
 import { useSize } from './useSize.ts'
 
+import { Navigation, WindowControls } from './Controls.tsx'
+import { setWindow, bindNavigation, type MouseTool } from './tools.ts'
+import { standard, type WindowLevel } from './window.ts'
 const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
@@ -82,6 +85,32 @@ export function App() {
       current?.dispose()
     }
   }, [rows])
+  const [tool, choose] = useState<MouseTool>('调窗')
+  const [voi, setVoi] = useState(standard)
+  const last = useRef(standard)
+  function update(w: WindowLevel) {
+    last.current = w
+    setVoi(w)
+  }
+  useEffect(() => {
+    if (!session) return
+    setWindow([session.view], voi)
+  }, [session, voi, index])
+  useEffect(() => {
+    if (session)
+      return bindNavigation(
+        session.view,
+        tool,
+        () => last.current,
+        update,
+        () => {},
+      )
+  }, [session, tool])
+  function reset() {
+    update(standard)
+    session?.view.resetCamera()
+    session?.view.render()
+  }
   const row = rows[index]
   return (
     <>
@@ -104,6 +133,7 @@ export function App() {
             e.target.value = ''
           }}
         />
+        <Navigation tool={tool} choose={choose} reset={reset} />
         <button aria-label="序列栏" aria-pressed={left} onClick={() => setLeft(!left)}>
           <PanelLeft />
         </button>
@@ -132,6 +162,9 @@ export function App() {
           </div>
           {error && <p role="alert">{error}</p>}
         </div>
+        <aside id="inspector">
+          <WindowControls value={voi} onChange={update} />
+        </aside>
       </main>
       <footer>
         <strong>仅供教学</strong>
