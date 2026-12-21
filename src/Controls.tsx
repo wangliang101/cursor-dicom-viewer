@@ -72,6 +72,7 @@ export function Slider({
       </label>
       <input
         type="range"
+        style={{ '--percent': ((value - min) * 100) / (max - min) + '%' } as React.CSSProperties}
         aria-label={label + '滑块'}
         value={value}
         min={min}

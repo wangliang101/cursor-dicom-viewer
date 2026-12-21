@@ -7,6 +7,7 @@ export default async function ({ click, wait, shot, txt, loc, assert }) {
   await click('分割')
   await click('定位')
   await loc('#axial .canvas').click()
+  await wait(() => Number(document.querySelector('#voxel').textContent) < 1200)
   await click('分割')
   assert.equal(await txt('#count'), '0')
   assert.match(await txt('#region'), /低于阈值/)

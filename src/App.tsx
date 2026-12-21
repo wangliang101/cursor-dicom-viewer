@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState, useEffect, useLayoutEffect } from 'react'
 import { Toolbar, layouts, type Layout } from './Toolbar.tsx'
 import { dot, normal } from './geometry.ts'
 import { Library } from './Library.tsx'
@@ -21,13 +21,16 @@ import { useRuler } from './Ruler.tsx'
 import { useRegion } from './useRegion.ts'
 import { Slice, Ruler, Undo2, ScanLine } from 'lucide-react'
 import { Mask, VolumeResult } from './Mask.tsx'
+import { Compass, ZoomPane } from './chrome.tsx'
+import { useWorkspace } from './useWorkspace.ts'
 const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
     stack = useRef<HTMLDivElement>(null),
     input = useRef<HTMLInputElement>(null)
   const { width, height } = useSize(primary)
-  const [left, setLeft] = useState(true)
+  const ui = useWorkspace()
+  const { left, right, solo } = ui
   const [groups, setGroups] = useState<Series[]>([])
   const [current, setCurrent] = useState<Series>()
   const [notice, setNotice] = useState('')
@@ -78,6 +81,9 @@ export function App() {
   const flat = mode === '2D'
   const saved = useRef<{ world: Probe['world']; index: number }>(undefined)
   function select(s: Series) {
+    ui.close()
+    ui.setSolo('')
+    ui.setActive('axial')
     saved.current = undefined
     setMode('2D')
     choose('调窗')
@@ -87,7 +93,7 @@ export function App() {
   const [session, setSession] = useState<Stack>()
   const [index, setIndex] = useState(0)
   const [error, setError] = useState('')
-  async function read(list: File[], demo = false, numeric = false) {
+  async function read(list: File[], demo = false, numeric = false, initial = false) {
     if (!list.length) return
     try {
       const result = await catalog(list, demo)
@@ -99,6 +105,10 @@ export function App() {
       }
       setGroups(groups)
       select(groups[0])
+      if (initial && !ui.mobile && new URLSearchParams(location.search).get('layout') !== '2d') {
+        setMode('MPR + VR')
+        choose('定位')
+      }
       setNotice(
         [
           result.failed ? result.failed + ' 份失败' : '',
@@ -115,7 +125,7 @@ export function App() {
     void read(single ? [makeSlice(92)] : makeSeries(), true, numeric)
   }
   useEffect(() => {
-    load()
+    void read(makeSeries(), true, false, true)
   }, [])
   useEffect(() => {
     if (!flat) {
@@ -166,6 +176,7 @@ export function App() {
       .catch((e) => {
         if (!abort.signal.aborted) {
           setError(e.message)
+          choose('调窗')
           setMode('2D')
         }
       })
@@ -189,10 +200,25 @@ export function App() {
     if (tool === '测量') return
     if (tool === '定位') {
       const events = new AbortController()
+      let pending = 0
       if (scene && !flat)
-        for (const v of scene.views)
-          v.element.addEventListener('click', (e) => scene.pick(v, e), { signal: events.signal })
-      return () => events.abort()
+        for (const v of scene.views) {
+          v.element.addEventListener(
+            'click',
+            (e) => {
+              clearTimeout(pending)
+              if (e.detail <= 1) pending = window.setTimeout(() => scene.pick(v, e), 245)
+            },
+            { signal: events.signal },
+          )
+          v.element.addEventListener('dblclick', () => clearTimeout(pending), {
+            signal: events.signal,
+          })
+        }
+      return () => {
+        clearTimeout(pending)
+        events.abort()
+      }
     }
     const remove = views().map((v) =>
       bindNavigation(
@@ -220,6 +246,8 @@ export function App() {
   }
   function layout(next: Layout) {
     if (mode === next) return
+    ui.setSolo('')
+    ui.setActive('axial')
     if (next !== '2D' && !current?.step) {
       setError(current?.reason || '请先选择规则序列')
       return
@@ -240,8 +268,19 @@ export function App() {
     }
     setMode(next)
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     function key(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !e.isComposing && !e.defaultPrevented) {
+        if (ui.mobile && (left || right)) {
+          ui.close()
+          document
+            .querySelector<HTMLButtonElement>(
+              left ? '[aria-label="序列栏"]' : '[aria-label="参数栏"]',
+            )
+            ?.focus()
+        } else if (!ruler.drawing && solo) ui.toggle(solo)
+        return
+      }
       if (
         e.isComposing ||
         e.metaKey ||
@@ -251,10 +290,11 @@ export function App() {
         (e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')
       )
         return
+      if (ui.mobile && (left || right)) return
       if (['1', '2', '3'].includes(e.key)) layout(layouts[Number(e.key) - 1])
     }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
   })
   const row = rows[index]
   const region = useRegion(scene, current?.demo === true, probe)
@@ -275,7 +315,9 @@ export function App() {
         reset={reset}
         reason={current?.step ? undefined : current?.reason || '请选择规则序列'}
         left={left}
-        toggleLeft={() => setLeft(!left)}
+        toggleLeft={ui.toggleLeft}
+        right={right}
+        toggleRight={ui.toggleRight}
         open={() => input.current?.click()}
       >
         <div className="tools">
@@ -321,11 +363,28 @@ export function App() {
         {left && (
           <Library groups={groups} current={current} select={select} notice={notice} load={load} />
         )}
-        <div ref={primary} id="primary" data-layout={mode}>
+        <div
+          ref={primary}
+          id="primary"
+          data-layout={mode}
+          data-active={ui.active}
+          data-solo={solo}
+          data-tool={tool}
+          onPointerDownCapture={(event) => {
+            const id = (event.target as HTMLElement).closest('.pane')?.id
+            if (id) ui.setActive(id)
+          }}
+          onDoubleClick={(event) => {
+            if (flat || tool === '测量') return
+            const id = (event.target as HTMLElement).closest('.pane')?.id
+            if (id) ui.toggle(id)
+          }}
+        >
           {flat ? (
             <div className="pane" id="stack">
               <div ref={stack} className="canvas" />
               {ruler.paint('stack')}
+              {current?.step && <Compass view={session?.view} />}
               <div className="caption">CT　原始切片</div>
               <div className="detail">
                 <span id="position">
@@ -348,6 +407,8 @@ export function App() {
                 probe={probe}
                 paint={(id) => (
                   <>
+                    <ZoomPane id={id} solo={solo} toggle={ui.toggle} />
+                    <Compass view={scene && !scene.signal.aborted ? scene.ortho(id) : undefined} />
                     {scene && probe && !(id === 'coronal' && projection !== 'MPR') && (
                       <Mask scene={scene} probe={probe} plane={id} points={region.region} />
                     )}
@@ -358,78 +419,106 @@ export function App() {
               {quad && (
                 <div id="vr" className="pane">
                   <div ref={vrEl} className="canvas" />
+                  <ZoomPane id="vr" solo={solo} toggle={ui.toggle} />
                   <div className="caption">体绘制　VR</div>
                   <div className="detail">左键旋转　右键缩放</div>
                 </div>
               )}
             </>
           )}
-          {error && <p role="alert">{error}</p>}
+          {error && (
+            <p role="alert" onClick={() => setError('')}>
+              {error}　×
+            </p>
+          )}
+          {!error && !(flat ? session : scene) && (
+            <div className="loading">
+              <span />
+              {flat ? '正在读取影像' : progress || '准备三维视图'}
+            </div>
+          )}
         </div>
-        <aside id="inspector">
-          {scene && (
-            <section>
-              <h2>共享体数据</h2>
-              <small id="dims">{scene.volume.dimensions.join(' × ')}</small>
-            </section>
-          )}
-          {probe && scene && (
-            <ProbePanel
-              probe={probe}
-              marker={current?.demo ? () => scene.locate([-45, -12, 24]) : undefined}
-            />
-          )}
-          {current?.demo && scene && (
-            <section id="region">
-              <h2>
-                区域生长 <small>六邻域</small>
-              </h2>
-              <Slider
-                label="阈值"
-                value={region.threshold}
-                onChange={region.change}
-                min={0}
-                max={1600}
+        {ui.mobile && (left || right) && (
+          <button className="scrim" aria-label="关闭抽屉" onClick={ui.close} />
+        )}
+        {right && (
+          <aside id="inspector">
+            <div className="panelTitle">
+              显示参数 <small>{quad ? '三面 + VR' : mode}</small>
+            </div>
+            {scene && (
+              <section>
+                <h2>共享体数据</h2>
+                <small id="dims">{scene.volume.dimensions.join(' × ')}</small>
+              </section>
+            )}
+            {probe && scene && (
+              <ProbePanel
+                probe={probe}
+                marker={current?.demo ? () => scene.locate([-45, -12, 24]) : undefined}
               />
-              <small>
-                选中 <strong id="count">{region.region.length}</strong> 个体素
-              </small>
-              {!!region.region.length && (
-                <VolumeResult scene={scene} count={region.region.length} />
-              )}
-              {region.reason && <p className="reason">{region.reason}</p>}
-            </section>
-          )}
-          {scene && (
-            <section>
-              <h2>
-                厚层投影 <small>冠状位</small>
-              </h2>
-              <div className="segments">
-                {(['MPR', 'MIP', 'MinIP'] as const).map((m) => (
-                  <button key={m} aria-pressed={m === projection} onClick={() => setProjection(m)}>
-                    {m === 'MPR' ? '薄层' : m}
-                  </button>
-                ))}
-              </div>
-              {projection !== 'MPR' && (
+            )}
+            {current?.demo && scene && (
+              <section id="region">
+                <h2>
+                  区域生长 <small>六邻域</small>
+                </h2>
                 <Slider
-                  label="厚度"
-                  min={2}
-                  max={80}
-                  value={thickness}
-                  unit="mm"
-                  onChange={setThickness}
+                  label="阈值"
+                  value={region.threshold}
+                  onChange={region.change}
+                  min={0}
+                  max={1600}
                 />
-              )}
-            </section>
-          )}
-          {quad && vr && <TransferPanel value={tf} onChange={setTF} />}
-          <WindowControls value={voi} onChange={update} />
-        </aside>
+                <small>
+                  选中 <strong id="count">{region.region.length}</strong> 个体素
+                </small>
+                {!!region.region.length && (
+                  <VolumeResult scene={scene} count={region.region.length} />
+                )}
+                {region.reason && <p className="reason">{region.reason}</p>}
+              </section>
+            )}
+            {scene && (
+              <section>
+                <h2>
+                  厚层投影 <small>冠状位</small>
+                </h2>
+                <div className="segments">
+                  {(['MPR', 'MIP', 'MinIP'] as const).map((m) => (
+                    <button
+                      key={m}
+                      aria-pressed={m === projection}
+                      onClick={() => setProjection(m)}
+                    >
+                      {m === 'MPR' ? '薄层' : m}
+                    </button>
+                  ))}
+                </div>
+                {projection !== 'MPR' && (
+                  <Slider
+                    label="厚度"
+                    min={2}
+                    max={80}
+                    value={thickness}
+                    unit="mm"
+                    onChange={setThickness}
+                  />
+                )}
+              </section>
+            )}
+            {quad && vr && <TransferPanel value={tf} onChange={setTF} />}
+            <div className="window">
+              <WindowControls value={voi} onChange={update} />
+            </div>
+          </aside>
+        )}
       </main>
       <footer>
-        <strong>仅供教学</strong>
+        <strong>{current?.demo ? '合成体模' : '本地 CT'}　·　仅供教学</strong>
+        <span className="hint">
+          {flat ? '滚轮翻片' : '滚轮移动切面　/　双击放大'}　·　左键{tool}
+        </span>
         <span id="status">
           {error || ((flat ? session : scene) ? '已就绪' : flat ? '解码中…' : progress)}
         </span>

@@ -1,0 +1,551 @@
+/* 工作台外观。影像画布交给引擎，叠加层一律使用容器内的 CSS 坐标。 */
+.brand {
+  flex: none;
+  align-items: center;
+}
+.brand span {
+  line-height: 1.25;
+}
+.brand small {
+  display: block;
+  font-size: 9px;
+  color: #8da7ba;
+  letter-spacing: 3.3px;
+  margin-top: 3px;
+  font-weight: 600;
+}
+.switches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.switches button {
+  padding: 7px;
+}
+.switches button svg {
+  width: 18px;
+  height: 18px;
+}
+nav {
+  gap: 6px;
+}
+nav button {
+  min-width: clamp(46px, 3.6vw, 69px);
+}
+nav .tools + .tools {
+  border: 0;
+  padding-left: 5px;
+}
+nav .tools + .tools:before {
+  content: '';
+  background: #35404b;
+  width: 1px;
+  height: 27px;
+  margin-right: 7px;
+}
+nav .tools:nth-child(4):before {
+  display: none;
+}
+nav button[aria-pressed='true'] {
+  background: linear-gradient(#204342, #14302f);
+}
+aside {
+  color: #dae5ee;
+}
+#library {
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px 12px;
+  z-index: 4;
+}
+#library h2,
+.panelTitle {
+  height: 46px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  color: #ecf3fa;
+  font-weight: 600;
+}
+#library h2 {
+  margin: 0 -12px;
+}
+#library h2 small {
+  margin-left: auto;
+  border-radius: 4px;
+  background: #203040;
+  padding: 0 7px;
+  font-family: var(--mono);
+}
+.panelTitle small {
+  margin-left: auto;
+  color: #93aaba;
+  font-weight: 400;
+}
+#library .source {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #a8bccb;
+  margin: 18px 1px 10px;
+}
+#library > button {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 34px;
+}
+#library button svg {
+  width: 15px;
+  height: 15px;
+}
+#library .cases {
+  grid-template-columns: minmax(0, 1fr);
+}
+.case {
+  gap: 3px;
+  padding: 5px 5px 9px;
+  background: #1a2330;
+  border-color: #2c3944;
+}
+.case[aria-pressed='true'] {
+  border-color: #58ddc9;
+  background: #132e2f;
+}
+.case b,
+.case small {
+  margin-left: 5px;
+}
+.case b {
+  margin-top: 3px;
+}
+.thumb {
+  width: 100%;
+  height: clamp(86px, 13vh, 145px);
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: black;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.thumb canvas {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.thumb span {
+  position: absolute;
+  left: 6px;
+  bottom: 5px;
+  font: 10px var(--mono);
+  background: #172028d9;
+  color: white;
+  border-radius: 3px;
+  padding: 2px 5px;
+}
+.reason:empty,
+#notice:empty {
+  display: none;
+}
+#notice {
+  margin-top: 9px;
+}
+.local {
+  margin-top: auto;
+  padding: 19px 0 2px;
+  text-align: center;
+}
+.local button {
+  font-size: 13px;
+  gap: 9px;
+  background: #1b2a37;
+  color: #daebf7;
+  min-height: 36px;
+  border-color: #31404e;
+  width: 100%;
+  margin-bottom: 9px;
+}
+.local small {
+  font-size: 11px;
+  color: #8a9eaf;
+}
+#inspector {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 4;
+}
+#inspector > * {
+  flex: none;
+}
+#inspector section {
+  padding: 12px 15px;
+}
+#inspector h2 {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+#inspector .window {
+  order: 1;
+}
+#inspector section:has(#dims) {
+  order: 7;
+}
+#inspector section:has(.segments) {
+  order: 2;
+}
+#inspector section.transfer {
+  order: 3;
+}
+#inspector section:has(#voxel) {
+  order: 4;
+}
+#inspector #region {
+  order: 5;
+}
+#inspector #region:has(#mm3),
+#inspector #region:has(.reason) {
+  order: 0;
+}
+#inspector input[type='range'] {
+  appearance: none;
+  background: linear-gradient(to right, var(--hi) var(--percent, 0%), #3e4f60 var(--percent, 0%));
+  border-radius: 3px;
+  height: 4px;
+}
+#inspector input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  background: #e6f7f3;
+  border-radius: 50%;
+  width: 11px;
+  height: 11px;
+  box-shadow: 0 0 0 1px #38535344;
+  cursor: pointer;
+}
+#inspector input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button {
+  appearance: none;
+}
+#inspector .slider label {
+  color: #becbd9;
+}
+#inspector .segments {
+  border: 1px solid #324354;
+  background: #0c131c;
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+#inspector .segments button {
+  background: none;
+  color: #b4c3d1;
+  border: 0;
+  padding: 4px 0;
+  min-height: 25px;
+  border-radius: 4px;
+}
+#inspector .segments button[aria-pressed='true'] {
+  color: var(--hi);
+  background: #17403e;
+}
+#inspector .segments button:hover {
+  background: #243845;
+}
+#inspector .transfer select {
+  padding: 4px 7px;
+}
+#inspector .curve {
+  height: 82px;
+}
+#inspector dl {
+  margin: 4px 0 10px;
+  gap: 4px;
+}
+#inspector #voxel {
+  font-size: 14px;
+}
+#inspector .primary {
+  border-color: #345756;
+}
+footer {
+  background: #101720;
+  color: #a3b4c4;
+}
+footer strong {
+  font-weight: 500;
+  white-space: nowrap;
+}
+footer strong:before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hi);
+  margin: 0 8px 1px 0;
+}
+footer .hint {
+  color: #97aabb;
+  margin-right: auto;
+}
+footer #status {
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#size {
+  white-space: nowrap;
+}
+#primary[data-tool='定位'] .canvas,
+#primary[data-tool='测量'] .canvas {
+  cursor: crosshair;
+}
+#primary[data-tool='平移'] .canvas {
+  cursor: move;
+}
+#primary[data-tool='缩放'] .canvas {
+  cursor: ns-resize;
+}
+#primary #vr .canvas {
+  cursor: grab;
+}
+.canvas:active {
+  cursor: grabbing;
+}
+.pane {
+  background: #000;
+  isolation: isolate;
+}
+.pane:after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  border: 1px solid #344351;
+}
+#primary[data-active='axial'] #axial:after,
+#primary[data-active='coronal'] #coronal:after,
+#primary[data-active='sagittal'] #sagittal:after,
+#primary[data-active='vr'] #vr:after {
+  border-color: var(--hi);
+  box-shadow: inset 0 0 0 0.5px var(--hi);
+}
+.pane .caption {
+  left: 12px;
+  top: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #eef7fd;
+  text-shadow: 0 1px 5px black;
+}
+.pane .caption:before {
+  content: '';
+  display: inline-block;
+  height: 10px;
+  width: 3px;
+  margin-right: 7px;
+  background: var(--hi);
+  border-radius: 1px;
+}
+#coronal .caption:before {
+  background: #ffb368;
+}
+#sagittal .caption:before {
+  background: #8dbaff;
+}
+#vr .caption:before {
+  background: #f98b7b;
+}
+.expand {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 26px;
+  height: 26px;
+  background: #131d26a6;
+  color: #bad0dc;
+  padding: 5px;
+  z-index: 2;
+}
+.expand svg {
+  width: 14px;
+  height: 14px;
+}
+.compass {
+  pointer-events: none;
+}
+.compass span {
+  position: absolute;
+  font: 600 12px var(--mono);
+  color: #cedce6;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+.compass span:first-child {
+  top: 8px;
+  left: 50%;
+}
+.compass span:nth-child(2) {
+  top: 50%;
+  right: 8px;
+}
+.compass span:nth-child(3) {
+  bottom: 8px;
+  left: 50%;
+}
+.compass span:nth-child(4) {
+  top: 50%;
+  left: 8px;
+}
+#primary:not([data-solo='']) .pane {
+  visibility: hidden;
+}
+#primary[data-solo='axial'] #axial,
+#primary[data-solo='coronal'] #coronal,
+#primary[data-solo='sagittal'] #sagittal,
+#primary[data-solo='vr'] #vr {
+  visibility: visible;
+  position: absolute;
+  inset: 0;
+  grid-area: auto;
+  z-index: 3;
+}
+.loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  pointer-events: none;
+  background: #050b10d6;
+  color: #b4c5d5;
+  font: 13px var(--mono);
+}
+.loading span {
+  width: 17px;
+  height: 17px;
+  border: 2px solid #23454b;
+  border-top-color: var(--hi);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 1180px) {
+  nav {
+    justify-content: flex-start;
+    gap: 3px;
+  }
+  nav button {
+    min-width: 43px;
+  }
+}
+@media (max-width: 880px) {
+  #root {
+    grid-template-rows: 65px minmax(0, 1fr) 28px;
+  }
+  header {
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .brand span {
+    display: none;
+  }
+  .brand svg {
+    width: 24px;
+  }
+  nav {
+    justify-content: flex-start;
+    scrollbar-width: none;
+  }
+  nav::-webkit-scrollbar {
+    display: none;
+  }
+  nav button {
+    height: 52px;
+    font-size: 11px;
+    min-width: 42px;
+  }
+  nav .tools {
+    gap: 2px;
+  }
+  nav .tools + .tools {
+    padding-left: 2px;
+  }
+  header button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .switches {
+    gap: 0;
+  }
+  .switches button {
+    padding: 6px;
+  }
+  #library,
+  #inspector {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: min(282px, 85%);
+    box-shadow: 0 0 30px #010508ba;
+  }
+  #library {
+    left: 0;
+  }
+  #inspector {
+    right: 0;
+  }
+  .scrim,
+  .scrim:hover:not(:disabled) {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: #0007;
+    border-radius: 0;
+  }
+  .pane .caption {
+    font-size: 10px;
+    left: 6px;
+    top: 8px;
+  }
+  .pane .caption:before {
+    margin-right: 3px;
+    height: 8px;
+  }
+  .compass span {
+    font-size: 10px;
+  }
+  .expand {
+    top: 3px;
+    right: 3px;
+  }
+  .hint,
+  #vr .detail {
+    display: none;
+  }
+  footer {
+    font-size: 10px;
+    padding: 0 8px;
+    gap: 8px;
+  }
+  .detail {
+    font-size: 10px;
+    max-width: 90%;
+  }
+}

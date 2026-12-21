@@ -126,6 +126,13 @@ export async function openVolume(
       )
     locate(center)
     // 引擎有待绘制帧时 resize 可能提前返回。等缓冲区与 CSS 尺寸吻合再投影十字线。
+    // 平行相机保留纵向比例，竖屏还要为横向留出空间。保留用户缩放倍数。
+    const fit = (el: HTMLElement) => Math.max(1, el.clientHeight / Math.max(1, el.clientWidth))
+    const scales = new WeakMap<HTMLElement, number>()
+    function observe(el: HTMLElement) {
+      scales.set(el, fit(el))
+      observer!.observe(el)
+    }
     function syncSize(remaining = 12) {
       if (events.signal.aborted) return
       engine.resize(true, true)
@@ -142,17 +149,31 @@ export async function openVolume(
         frame = requestAnimationFrame(() => syncSize(remaining - 1))
         return
       }
+      for (const v of engine.getViewports()) {
+        const el = v.element
+        if (!el.clientWidth || !el.clientHeight) continue
+        const next = fit(el),
+          prev = scales.get(el)
+        const camera = v.getCamera()
+        if (prev && prev !== next && camera.parallelScale) {
+          v.setCamera({ parallelScale: (camera.parallelScale * next) / prev })
+          v.render()
+        }
+        scales.set(el, next)
+      }
       project()
     }
     observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => syncSize())
     })
-    views.forEach((v) => observer!.observe(v.element))
+    views.forEach((v) => observe(v.element))
     engine.render()
     signal.addEventListener('abort', dispose, { once: true })
     return {
       views,
+      observer,
+      observe,
       engine,
       ortho,
       locate,
