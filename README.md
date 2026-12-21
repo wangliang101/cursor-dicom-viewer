@@ -1,8 +1,8 @@
 # Dicom Studio · 从零实现 Web DICOM Viewer
 
-第 19 章 · 切换序列时，迟到的结果该归谁
+第 20 章 · 怎样证明读者检出的每一章都能跑
 
-![当前章节运行画面](chapters/images/19.png)
+![当前章节运行画面](chapters/images/20.png)
 
 本地教学工作台。推荐 Node.js 24 和带 WebGL 2 的 Chrome。内置数据均为合成示例，不能用于诊疗。原项目保留在 `main`，`course/season-1` 分支按章累积。每章精确源码见对应的 Git 标签，正文中的相对路径指向当前检出版本。
 
@@ -14,11 +14,11 @@ npm run dev
 在另一个终端内可独立验证。首次没有安装 Chrome 时先执行 `npx playwright install chromium`。可通过环境变量 `BROWSER_CHANNEL=chrome` 指定本机 Chrome。
 
 ```sh
-npm run verify -- 19
+npm run verify -- 20
 npm run verify
 ```
 
-第一条执行本章的类型检查、构建及配套用例。第二条还覆盖此前章节。浏览器检查会临时启动本机预览，结束后关闭。成功记录与截图在 `artifacts/`。用 `git worktree add --detach ../read-19 ch19` 可单独取出本章，进入新目录后按锁文件重装。
+第一条执行本章的类型检查、构建及配套用例。第二条还覆盖此前章节。浏览器检查会临时启动本机预览，结束后关闭。成功记录与截图在 `artifacts/`。用 `git worktree add --detach ../read-20 ch20` 可单独取出本章，进入新目录后按锁文件重装。
 
 ## 从空白页读到有序切片
 
@@ -50,7 +50,11 @@ npm run verify
 - [第 17 章　体积为什么比球体公式小了 1.99%](chapters/17.md)
 - [第 18 章　把实验界面整理成阅片工作台](chapters/18.md)
 - [第 19 章　切换序列时，迟到的结果该归谁](chapters/19.md)
+- [第 20 章　怎样证明读者检出的每一章都能跑](chapters/20.md)
+
 
 使用 `npm run sample` 可在 `samples/` 中生成 144 张 Part 10 教学文件。
 
 本地导入仅处理可解码的经典单帧、单通道、16 位 MONOCHROME2 CT。仅处理有权使用的脱敏数据。不上传文件。多帧、PACS、临床验证与 SEG 互操作不在本季范围内。
+
+[设计与依赖取舍](DESIGN.md) · [回归、基准与历史复验](TESTING.md)

@@ -1,0 +1,88 @@
+# Dicom Studio · 界面、架构与依赖
+
+[课程目录](README.md) · [回归说明](TESTING.md) · [原项目 80c4799](https://github.com/wangliang101/cursor-dicom-viewer/tree/80c4799591971b20b4bf457e8d05b5d4478d710b)
+
+![工作台的实际渲染画面](chapters/images/20.png)
+
+## 先试一个能算出答案的例子
+
+桌面 Chrome 打开首页。等右下角出现暖色三维骨架，点击右栏的「定位标记球」，再点顶部「分割」。三张切面应同时出现绿色截面。在参数栏向下滚动，可以看到探针位置、阈值和体积。再次点击可清除分割。这里的 VR 指 Volume Rendering。
+
+| 操作 | 观察点 |
+| --- | --- |
+| 键盘 1、2、3 或顶栏同组图标 | 在单张序列、三面和三面加 VR 之间切换。光标在数值框里时数字只用于输入 |
+| 选定位后单击一个切面，滚轮前进 | 十字线在同一世界点相交。坐标以 mm 显示 |
+| 调窗、平移或缩放 | 左键在二维切面拖动。VR 左键旋转，右键缩放 |
+| 双击二维切面或点窗内右上角 | 放大视口。Esc 退出，移动端优先收起侧栏 |
+| 厚层选择 MIP 或 MinIP | 只改变冠状位。厚度指完整范围，探针仍读取中心面 |
+| 将不透明度起点调为 980 | 三维图仅留下高值标记。二维读数不受影响 |
+| 标记球中心处按分割，阈值 1200 | 739 个体素，中心层 113 格，体积 886.8 mm³。只开放给内置合成体模 |
+| 点击剖切后滚动冠状位 | VR 平面沿冠状位移动。旋转相机不会改变剖切所在的世界坐标 |
+| 测量、撤销 | 在有标定的二维薄层上拖动得到世界长度。Esc 只取消当前草稿 |
+
+桌面把布局命令放入与打开、工具、测量同一条图标栏。布局与鼠标工具各自保持选中状态。左侧切换序列，中央显示真实画布，右侧只出现当前模式能用的参数。蓝绿色边框标记活动窗。窄屏默认先展示二维，左右抽屉互斥，顶部工具条可横向滚动。`?layout=2d` 可在桌面复现前几章，`?diagnostics` 会显示资源计数。
+
+## 代码由谁改变
+
+```mermaid
+flowchart TD
+  A[工作台 App] --> B[Toolbar / Library / 参数控件]
+  B --> C[useStudy 和 Latest]
+  C --> D[文件头解析、UID 分组和几何检查]
+  D --> E[候选首帧解码]
+  E --> F[二维 Stack]
+  E --> G[共享体数据]
+  G --> H[三个正交 VolumeViewport]
+  G --> I[VolumeViewport3D]
+  H --> J[世界坐标与测量、掩膜]
+  H --> K[冠状位投影与剖切平面]
+  K --> I
+  I --> L[传递函数和相机工具组]
+  F --> M[会话释放]
+  G --> M
+```
+
+| 边界 | 主要文件 | 约定 |
+| --- | --- | --- |
+| 文件与几何 | [catalog](src/catalog.ts)、[geometry](src/geometry.ts)、[phantom](src/phantom.ts) | 从 DICOM 头得出法向量，以 IPP 与法向点积排序。检查方向、位移、采样间隔、UID。多组数据按检查和序列分组 |
+| 选择与生命周期 | [useStudy](src/useStudy.ts)、[latest](src/latest.ts)、[resources](src/resources.ts) | 只有最后一次选择能提交。先校验待显示的切片再切换。每个渲染会话持有独立的文件 ID、引擎和清理函数 |
+| 二维 | [engine](src/engine.ts)、[window](src/window.ts)、[tools](src/tools.ts) | 保留最新滚动目标。异步解码结束后更新索引。调窗、缩放和平移有明确的起点 |
+| MPR 与 VR | [volume](src/volume.ts)、[vr](src/vr.ts)、[transfer](src/transfer.ts)、[cut](src/cut.ts) | 三个正交视口一次注册。VR 作为附加视口启停，四窗共享一份体数据和同一引擎。VR 拥有独立工具组与相机 |
+| 交互与结果 | [Ruler](src/Ruler.tsx)、[grow](src/grow.ts)、[Mask](src/Mask.tsx)、[useWorkspace](src/useWorkspace.ts) | 长度用世界坐标，区域生长用体素索引，覆盖层按相机投影。抽屉、放大和键盘状态单独管理 |
+
+课程保持同步解码后建体的路线，每批并发最多 4 个加载任务。关闭时先断开监听与观察，再释放工具组、视口、体和本地图像引用。在途解码可能稍后才结束。首帧检查无法替后续所有切片和 GPU 作保证，三维不可用时保留二维路径。缓存计数不代表显卡驱动实际占用的显存。
+
+## 从原工程迁移
+
+课程分支基于原版 `80c4799`。原有实验保留在 `main`。从第 1 章开始逐步引入依赖。下表把旧清单中的版本声明与第 20 章锁定值对照。
+
+| 依赖 | 原版 | 课程 |
+| --- | --- | --- |
+| Cornerstone core、tools、dicom-image-loader | ^3.0.4 | 5.29.8，metadata 同版 |
+| @kitware/vtk.js | 32.9.0 | 36.4.1 |
+| React、React DOM | ^18.3.1 | 19.3.1 |
+| Vite、React 插件 | ^5.4.9、^4.3.3 | 8.4.5、6.3.1 |
+| TypeScript | 旧工程以 JSX 为主 | 7.1.2，strict |
+| dicom-parser | ^1.8.21 | 1.8.21 |
+| Prettier | ^3.3.3 | 3.10.3 |
+| Playwright、pngjs | 无 | 1.66.1、7.0.0 |
+| lucide-react、events | 无 | 1.94.0、3.3.0 |
+
+本次用 `npm outdated --json` 核对直接依赖。唯一有更新的是独立发布到 38.3.1 的 vtk.js，已安装的 `@cornerstonejs/tools@5.29.8` 明确声明 peer 版本 36.4.1。保留该版本，避免强制忽略兼容约束。可按下列步骤重查。核对日期与结果见交付报告，此后 npm 的 latest 可能变化。
+
+```sh
+npm ls --depth=0
+npm outdated --json
+node -p "require('./node_modules/@cornerstonejs/tools/package.json').peerDependencies"
+```
+
+旧版 WADO 加载器、独立流式 volume loader 和多套解析链已从直接依赖移除。体数据使用 core 的 volumeLoader，文件读取使用同版 dicom-image-loader 和 dicom-parser。图标用 Lucide，布局与视觉样式用 CSS。当前是单页、本地文件和单应用状态，全局 Store、路由、HTTP 客户端与组件库不再是直接依赖。类型检查、格式化、Node 测试与浏览器回归分别运行，旧版 ESLint 脚本没有沿用。
+
+[构建配置](vite.config.ts) 保留解码器所需的 Worker、WASM 和 CommonJS 预处理设置。首次构建可能有传递依赖弃用、WASM 包内 Node 模块外部化及大分块提示。升级时要重新跑解码、切片和三维浏览器用例。
+
+## 可用范围
+
+- 使用本机有权使用的脱敏数据。演示体模全部由程序生成。页面不会把所选文件上传到服务端。界面会显示本地序列描述，分享截图前仍需检查。
+- 输入限可解码的经典单帧、单通道、16 位 MONOCHROME2 CT。单批最多 512 张、总计 256 MiB，单文件上限 16 MiB。小端未压缩格式支持缩略图。其余格式的解码能力取决于加载器，本季自动验收使用合成的未压缩文件。
+- 建体至少 3 张，最多 64 Mi 体素。重复层位、间距不规则、定位片、方向或参考系不一致等情形只允许二维浏览或提示失败。没有对缺层和倾斜做猜测性修补。
+- 本项目供教学。未做临床验证，未接入 PACS、DICOMweb、多帧增强 CT 或 DICOM SEG 写回。分割、测量和显示结果不可用于诊疗。

@@ -14,7 +14,8 @@
     "verify": "node scripts/verify.mjs",
     "browser": "node tests/browser/run.mjs",
     "format": "prettier --write src tests scripts vite.config.ts",
-    "sample": "node scripts/sample.mjs"
+    "sample": "node scripts/sample.mjs",
+    "history": "node scripts/history.mjs"
   },
   "dependencies": {
     "@cornerstonejs/core": "5.29.8",
