@@ -138,3 +138,48 @@ strong {
 output {
   font-family: var(--mono);
 }
+#primary {
+  place-items: stretch;
+  background: black;
+}
+.pane {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.canvas {
+  position: absolute;
+  inset: 1px;
+  touch-action: none;
+  user-select: none;
+}
+.caption,
+.detail {
+  position: absolute;
+  pointer-events: none;
+  font: 12px var(--mono);
+  color: #cfdee9;
+  text-shadow: 0 1px 3px black;
+  left: 14px;
+}
+.caption {
+  top: 12px;
+  font-weight: 600;
+}
+.detail {
+  bottom: 12px;
+}
+[role='alert'] {
+  position: absolute;
+  bottom: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  background: #3f2722;
+  color: #ffc79d;
+  border: 1px solid #85482e;
+  border-radius: 8px;
+  padding: 10px 16px;
+}
