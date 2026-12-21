@@ -82,7 +82,9 @@ try {
     const start = Date.now()
     try {
       const { default: test } = await import('./' + f)
-      await page.goto(Number(id) < 18 ? base + '?layout=2d' : base)
+      await page.goto(
+        Number(id) < 18 ? base + '?layout=2d' : id === '19' ? base + '?diagnostics' : base,
+      )
       await test({ page, loc, click, txt, wait, shot, drag, pixels, loaded, assert, base })
       assert.deepEqual(errors, [])
       result.push({ id, ms: Date.now() - start, passed: true })

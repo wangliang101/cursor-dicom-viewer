@@ -1,17 +1,19 @@
 import type { Series } from './catalog.ts'
 import { Sample } from './Sample.tsx'
 import { Thumbnail } from './Thumbnail.tsx'
-import { Layers, ArrowDownUp, FileImage, ListRestart, HardDrive, BookOpen } from 'lucide-react'
+import { Layers, ArrowDownUp, FileImage, ListRestart, HardDrive, BookOpen, X } from 'lucide-react'
 export function Library({
   groups,
   current,
   select,
   notice,
   load,
+  closeStudy,
 }: {
   groups: Series[]
   current?: Series
   select: (s: Series) => void
+  closeStudy: () => void
   notice: string
   load: (single: boolean, numeric?: boolean) => void
 }) {
@@ -20,10 +22,13 @@ export function Library({
       <h2>
         <Layers size={16} />
         影像序列 <small>{groups.length}</small>
+        <button aria-label="关闭序列" title="关闭全部序列" onClick={closeStudy}>
+          <X size={14} />
+        </button>
       </h2>
       <div className="source">
         <HardDrive size={15} />
-        {current?.demo ? '内置教学数据' : '本地文件'}
+        {!current ? '尚未载入' : current.demo ? '内置教学数据' : '本地文件'}
       </div>
       <div className="cases">
         {groups.map((s, i) => (

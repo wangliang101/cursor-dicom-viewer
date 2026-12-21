@@ -2,8 +2,9 @@ import { useRef, useState, useEffect, useLayoutEffect } from 'react'
 import { Toolbar, layouts, type Layout } from './Toolbar.tsx'
 import { dot, normal } from './geometry.ts'
 import { Library } from './Library.tsx'
-import { catalog, delta, type Series } from './catalog.ts'
-import { makeSlice, makeSeries } from './phantom.ts'
+import { delta, type Series } from './catalog.ts'
+import { useStudy } from './useStudy.ts'
+import { Diagnostics } from './Diagnostics.tsx'
 import { openStack, type Stack } from './engine.ts'
 import { useSize } from './useSize.ts'
 
@@ -31,9 +32,11 @@ export function App() {
   const { width, height } = useSize(primary)
   const ui = useWorkspace()
   const { left, right, solo } = ui
-  const [groups, setGroups] = useState<Series[]>([])
-  const [current, setCurrent] = useState<Series>()
-  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+  const { groups, current, notice, read, select, load, closeStudy, busy, revision } = useStudy(
+    activate,
+    setError,
+  )
   const rows = current?.rows ?? EMPTY
   const [mode, setMode] = useState<Layout>('2D')
   const [probe, setProbe] = useState<Probe>()
@@ -80,7 +83,7 @@ export function App() {
   }, [quad, scene])
   const flat = mode === '2D'
   const saved = useRef<{ world: Probe['world']; index: number }>(undefined)
-  function select(s: Series) {
+  function activate(initial: boolean) {
     ui.close()
     ui.setSolo('')
     ui.setActive('axial')
@@ -88,77 +91,48 @@ export function App() {
     setMode('2D')
     choose('调窗')
     setError('')
-    setCurrent(s)
+    setIndex(0)
+    setSession(undefined)
+    setScene(undefined)
+    setProbe(undefined)
+    setVR(undefined)
+    setProjection('MPR')
+    setCut(false)
+    update(standard)
+    if (initial && !ui.mobile && new URLSearchParams(location.search).get('layout') !== '2d') {
+      setMode('MPR + VR')
+      choose('定位')
+    }
   }
   const [session, setSession] = useState<Stack>()
   const [index, setIndex] = useState(0)
-  const [error, setError] = useState('')
-  async function read(list: File[], demo = false, numeric = false, initial = false) {
-    if (!list.length) return
-    try {
-      const result = await catalog(list, demo)
-      const groups = result.groups
-      if (numeric) {
-        groups[0].rows.sort((a, b) => a.instance! - b.instance!)
-        groups[0].step = undefined
-        groups[0].reason = '反例 · 当前按实例号排列'
-      }
-      setGroups(groups)
-      select(groups[0])
-      if (initial && !ui.mobile && new URLSearchParams(location.search).get('layout') !== '2d') {
-        setMode('MPR + VR')
-        choose('定位')
-      }
-      setNotice(
-        [
-          result.failed ? result.failed + ' 份失败' : '',
-          result.duplicate ? result.duplicate + ' 份重复' : '',
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      )
-    } catch (e) {
-      setError((e as Error).message)
-    }
-  }
-  function load(single = false, numeric = false) {
-    void read(single ? [makeSlice(92)] : makeSeries(), true, numeric)
-  }
   useEffect(() => {
-    void read(makeSeries(), true, false, true)
-  }, [])
-  useEffect(() => {
-    if (!flat) {
+    if (!flat || !rows.length) {
       setSession(undefined)
       return
     }
-    if (!rows.length) return
-    let active = true
-    let current: Stack | undefined
+    const abort = new AbortController()
     setSession(undefined)
-    setError('')
     openStack(
       stack.current!,
       rows.map((s) => s.file),
       saved.current?.index ?? Math.min(rows.length - 1, 77),
       (i) => {
-        if (active) setIndex(i)
+        if (!abort.signal.aborted) setIndex(i)
       },
-      setError,
+      (message) => {
+        if (!abort.signal.aborted) setError(message)
+      },
+      abort.signal,
     )
       .then((s) => {
-        if (!active) return s.dispose()
-        current = s
-        setSession(s)
+        if (!abort.signal.aborted) setSession(s)
       })
       .catch(() => {
-        if (active) setError('解码失败，请重新选择文件')
+        if (!abort.signal.aborted) setError('解码失败，请重新选择文件')
       })
-    return () => {
-      active = false
-      current?.dispose()
-    }
-  }, [rows, flat])
+    return () => abort.abort()
+  }, [rows, flat, revision])
   useEffect(() => {
     setScene(undefined)
     setProbe(undefined)
@@ -361,7 +335,14 @@ export function App() {
       />
       <main>
         {left && (
-          <Library groups={groups} current={current} select={select} notice={notice} load={load} />
+          <Library
+            groups={groups}
+            current={current}
+            select={select}
+            notice={notice}
+            load={load}
+            closeStudy={closeStudy}
+          />
         )}
         <div
           ref={primary}
@@ -380,8 +361,20 @@ export function App() {
             if (id) ui.toggle(id)
           }}
         >
-          {flat ? (
-            <div className="pane" id="stack">
+          {!current ? (
+            <div className="empty">
+              {busy ? (
+                '正在读取影像'
+              ) : (
+                <>
+                  <strong>尚未载入影像</strong>
+                  <button onClick={() => load()}>载入体模</button>
+                  <button onClick={() => input.current?.click()}>选择本地 CT</button>
+                </>
+              )}
+            </div>
+          ) : flat ? (
+            <div className="pane" key={revision} id="stack">
               <div ref={stack} className="canvas" />
               {ruler.paint('stack')}
               {current?.step && <Compass view={session?.view} />}
@@ -431,12 +424,13 @@ export function App() {
               {error}　×
             </p>
           )}
-          {!error && !(flat ? session : scene) && (
+          {current && !error && !(flat ? session : scene) && (
             <div className="loading">
               <span />
               {flat ? '正在读取影像' : progress || '准备三维视图'}
             </div>
           )}
+          {new URLSearchParams(location.search).has('diagnostics') && <Diagnostics />}
         </div>
         {ui.mobile && (left || right) && (
           <button className="scrim" aria-label="关闭抽屉" onClick={ui.close} />
@@ -515,12 +509,23 @@ export function App() {
         )}
       </main>
       <footer>
-        <strong>{current?.demo ? '合成体模' : '本地 CT'}　·　仅供教学</strong>
+        <strong>
+          {!current ? 'DICOM Studio' : current.demo ? '合成体模' : '本地 CT'}　·　仅供教学
+        </strong>
         <span className="hint">
           {flat ? '滚轮翻片' : '滚轮移动切面　/　双击放大'}　·　左键{tool}
         </span>
         <span id="status">
-          {error || ((flat ? session : scene) ? '已就绪' : flat ? '解码中…' : progress)}
+          {busy
+            ? '正在检查文件…'
+            : error ||
+              (!current
+                ? '已关闭'
+                : (flat ? session : scene)
+                  ? '已就绪'
+                  : flat
+                    ? '解码中…'
+                    : progress)}
         </span>
         <output id="size">{width && height ? width + ' × ' + height : '等待视口尺寸'}</output>
       </footer>

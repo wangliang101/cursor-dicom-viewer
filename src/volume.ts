@@ -10,8 +10,8 @@ import {
   type VolumeViewport,
   type Types,
 } from '@cornerstonejs/core'
-import { wadouri } from '@cornerstonejs/dicom-image-loader'
-import { boot, release } from './engine.ts'
+import { boot } from './engine.ts'
+import { register, release, bindWheel } from './resources.ts'
 import type { Series } from './catalog.ts'
 
 import { registerVR } from './vr.ts'
@@ -47,7 +47,7 @@ export async function openVolume(
   if (!series.step || getShouldUseCPURendering()) throw Error('重建需要规则序列和 WebGL 2')
   const key = crypto.randomUUID(),
     volumeId = 'local:' + key
-  const ids = series.rows.map((s) => wadouri.fileManager.add(s.file))
+  const ids = series.rows.map((s) => register(s.file))
   const events = new AbortController()
   let renderer: RenderingEngine | undefined
   let observer: ResizeObserver | undefined
@@ -114,15 +114,15 @@ export async function openVolume(
       locate(v.canvasToWorld([e.clientX - box.left, e.clientY - box.top]))
     }
     for (const v of views)
-      v.element.addEventListener(
-        'wheel',
+      bindWheel(
+        v.element,
         (e) => {
           e.preventDefault()
           const normal = v.getCamera().viewPlaneNormal!
           const jump = utilities.getSpacingInNormalDirection(volume, normal)
           locate(point.map((x, i) => x + normal[i] * jump * Math.sign(e.deltaY)) as Point, false)
         },
-        { signal: events.signal, passive: false },
+        events.signal,
       )
     locate(center)
     // 引擎有待绘制帧时 resize 可能提前返回。等缓冲区与 CSS 尺寸吻合再投影十字线。
