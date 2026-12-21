@@ -18,7 +18,8 @@ import { TransferPanel } from './TransferPanel.tsx'
 import { transfer, defaultTF } from './transfer.ts'
 import { projectSlab, type Projection } from './projection.ts'
 import { useRuler } from './Ruler.tsx'
-import { Slice, Ruler, Undo2 } from 'lucide-react'
+import { useRegion } from './useRegion.ts'
+import { Slice, Ruler, Undo2, ScanLine } from 'lucide-react'
 const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
@@ -255,6 +256,7 @@ export function App() {
     return () => window.removeEventListener('keydown', key)
   })
   const row = rows[index]
+  const region = useRegion(scene, current?.demo === true, probe)
   const calibrated =
     !!row && row.spacing.length === 2 && row.spacing.every((x) => Number.isFinite(x) && x > 0)
   const ruler = useRuler(
@@ -289,6 +291,16 @@ export function App() {
             撤销
           </button>
         </div>
+        <button
+          id="segment"
+          disabled={!current?.demo || !scene}
+          aria-pressed={!!region.region.length}
+          title="仅限内置体模 · 使用探针位置作为种子"
+          onClick={region.segment}
+        >
+          <ScanLine />
+          分割
+        </button>
         <button disabled={!quad || !vr} aria-pressed={cut} onClick={() => setCut(!cut)}>
           <Slice />
           剖切
@@ -355,6 +367,24 @@ export function App() {
               probe={probe}
               marker={current?.demo ? () => scene.locate([-45, -12, 24]) : undefined}
             />
+          )}
+          {current?.demo && scene && (
+            <section id="region">
+              <h2>
+                区域生长 <small>六邻域</small>
+              </h2>
+              <Slider
+                label="阈值"
+                value={region.threshold}
+                onChange={region.change}
+                min={0}
+                max={1600}
+              />
+              <small>
+                选中 <strong id="count">{region.region.length}</strong> 个体素
+              </small>
+              {region.reason && <p className="reason">{region.reason}</p>}
+            </section>
           )}
           {scene && (
             <section>
