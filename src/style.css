@@ -193,3 +193,31 @@ output {
 .detail {
   color: #bad6e1;
 }
+.cases {
+  display: grid;
+  gap: 8px;
+}
+.case {
+  align-items: flex-start;
+  flex-direction: column;
+  background: #1a2431;
+  padding: 10px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.case b {
+  font-size: 13px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reason,
+#notice {
+  font-size: 12px;
+  color: #ffbe83;
+}
+#library > button {
+  font-size: 12px;
+  color: #bdd1df;
+}

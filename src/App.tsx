@@ -1,36 +1,58 @@
 import { useRef, useState, useEffect } from 'react'
 import { Layers, PanelLeft, FolderOpen } from 'lucide-react'
-import { Sample } from './Sample.tsx'
-import { header, order, normal, dot, type Slice } from './geometry.ts'
+import { Library } from './Library.tsx'
+import { catalog, delta, type Series } from './catalog.ts'
 import { makeSlice, makeSeries } from './phantom.ts'
 import { openStack, type Stack } from './engine.ts'
 import { useSize } from './useSize.ts'
 
+const EMPTY: Series['rows'] = []
 export function App() {
   const primary = useRef<HTMLDivElement>(null),
     stack = useRef<HTMLDivElement>(null),
     input = useRef<HTMLInputElement>(null)
   const { width, height } = useSize(primary)
   const [left, setLeft] = useState(true)
-  const [rows, setRows] = useState<Slice[]>([])
+  const [groups, setGroups] = useState<Series[]>([])
+  const [current, setCurrent] = useState<Series>()
+  const [notice, setNotice] = useState('')
+  const rows = current?.rows ?? EMPTY
+  function select(s: Series) {
+    setError('')
+    setCurrent(s)
+  }
   const [session, setSession] = useState<Stack>()
   const [index, setIndex] = useState(0)
   const [error, setError] = useState('')
-  async function read(list: File[], physical = true) {
+  async function read(list: File[], demo = false, numeric = false) {
     if (!list.length) return
     try {
-      const slices = await Promise.all(list.map(header))
-      setRows(
-        physical && slices.length >= 3
-          ? order(slices).slices
-          : slices.sort((a, b) => (a.instance ?? 0) - (b.instance ?? 0)),
+      const result = await catalog(list, demo)
+      const groups = result.groups
+      if (numeric) {
+        groups[0].rows.sort((a, b) => a.instance! - b.instance!)
+        groups[0].step = undefined
+        groups[0].reason = '反例 · 当前按实例号排列'
+      }
+      setGroups(groups)
+      select(groups[0])
+      setNotice(
+        [
+          result.failed ? result.failed + ' 份失败' : '',
+          result.duplicate ? result.duplicate + ' 份重复' : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
       )
-    } catch {
-      setError('解码失败，请重新选择文件')
+    } catch (e) {
+      setError((e as Error).message)
     }
   }
+  function load(single = false, numeric = false) {
+    void read(single ? [makeSlice(92)] : makeSeries(), true, numeric)
+  }
   useEffect(() => {
-    void read(makeSeries())
+    load()
   }, [])
   useEffect(() => {
     if (!rows.length) return
@@ -61,10 +83,6 @@ export function App() {
     }
   }, [rows])
   const row = rows[index]
-  const delta =
-    index && row
-      ? (dot(row.ipp, normal(row.iop)) - dot(rows[index - 1].ipp, normal(row.iop))).toFixed(1)
-      : '—'
   return (
     <>
       <header>
@@ -80,6 +98,7 @@ export function App() {
           ref={input}
           hidden
           type="file"
+          multiple
           onChange={(e) => {
             read(Array.from(e.target.files ?? []))
             e.target.value = ''
@@ -91,17 +110,7 @@ export function App() {
       </header>
       <main>
         {left && (
-          <aside>
-            <h2>序列</h2>
-            <button onClick={() => read([makeSlice(92)])}>合成样片</button>
-            <button id="physical" onClick={() => read(makeSeries())}>
-              按物理位置
-            </button>
-            <button id="numeric" onClick={() => read(makeSeries(), false)}>
-              按实例号（反例）
-            </button>
-            <Sample />
-          </aside>
+          <Library groups={groups} current={current} select={select} notice={notice} load={load} />
         )}
         <div ref={primary} id="primary">
           <div className="pane" id="stack">
@@ -109,7 +118,7 @@ export function App() {
             <div className="caption">CT　原始切片</div>
             <div className="detail">
               <span id="position">
-                第 {index + 1} / {rows.length} 张　实例号 {row?.instance}　Δ {delta} mm
+                第 {index + 1} / {rows.length} 张　实例号 {row?.instance}　Δ {delta(rows, index)} mm
               </span>
               <input
                 aria-label="切片"
