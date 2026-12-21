@@ -445,3 +445,13 @@ select {
   stroke: #131418;
   stroke-width: 3px;
 }
+.result {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  background: #153b33;
+  color: #c9f8ef;
+  border-radius: 5px;
+  padding: 7px 10px;
+  font: 13px var(--mono);
+}

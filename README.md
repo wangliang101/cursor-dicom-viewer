@@ -1,8 +1,8 @@
 # Dicom Studio · 从零实现 Web DICOM Viewer
 
-第 16 章 · 从一颗种子找到 739 个体素
+第 17 章 · 体积为什么比球体公式小了 1.99%
 
-![当前章节运行画面](chapters/images/16.png)
+![当前章节运行画面](chapters/images/17.png)
 
 本地教学工作台。推荐 Node.js 24 和带 WebGL 2 的 Chrome。内置数据均为合成示例，不能用于诊疗。原项目保留在 `main`，`course/season-1` 分支按章累积。每章精确源码见对应的 Git 标签，正文中的相对路径指向当前检出版本。
 
@@ -14,11 +14,11 @@ npm run dev
 在另一个终端内可独立验证。首次没有安装 Chrome 时先执行 `npx playwright install chromium`。可通过环境变量 `BROWSER_CHANNEL=chrome` 指定本机 Chrome。
 
 ```sh
-npm run verify -- 16
+npm run verify -- 17
 npm run verify
 ```
 
-第一条执行本章的类型检查、构建及配套用例。第二条还覆盖此前章节。浏览器检查会临时启动本机预览，结束后关闭。成功记录与截图在 `artifacts/`。用 `git worktree add --detach ../read-16 ch16` 可单独取出本章，进入新目录后按锁文件重装。
+第一条执行本章的类型检查、构建及配套用例。第二条还覆盖此前章节。浏览器检查会临时启动本机预览，结束后关闭。成功记录与截图在 `artifacts/`。用 `git worktree add --detach ../read-17 ch17` 可单独取出本章，进入新目录后按锁文件重装。
 
 ## 从空白页读到有序切片
 
@@ -47,6 +47,7 @@ npm run verify
 ## 从分割实验到可复现交付
 
 - [第 16 章　从一颗种子找到 739 个体素](chapters/16.md)
+- [第 17 章　体积为什么比球体公式小了 1.99%](chapters/17.md)
 
 使用 `npm run sample` 可在 `samples/` 中生成 144 张 Part 10 教学文件。
 

@@ -1,12 +1,6 @@
-import { planes, type Probe } from './volume.ts'
+import { planes, type Plane, type Probe } from './volume.ts'
 const labels = { axial: '轴位　AX', coronal: '冠状位　COR', sagittal: '矢状位　SAG' }
-export function Planes({
-  probe,
-  paint,
-}: {
-  probe?: Probe
-  paint: (id: string) => React.ReactNode
-}) {
+export function Planes({ probe, paint }: { probe?: Probe; paint: (id: Plane) => React.ReactNode }) {
   return (
     <>
       {planes.map((p) => (

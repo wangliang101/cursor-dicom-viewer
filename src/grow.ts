@@ -28,3 +28,6 @@ export function grow(seed: Index, dims: Index, read: (p: Index) => number, thres
   }
   return voxels
 }
+export function cubicMillimeters(count: number, spacing: Index) {
+  return count * spacing[0] * spacing[1] * spacing[2]
+}
