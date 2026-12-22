@@ -1,0 +1,1 @@
+export{ZipReader,n as getEntryDataDescriptorLength}from"./zip-core-custom-DAXoOjL3.js";
