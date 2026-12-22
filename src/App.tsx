@@ -176,13 +176,29 @@ export function App() {
     if (tool === '测量') return
     if (tool === '定位') {
       const events = new AbortController()
+      let previous: Probe['world'] | undefined
       if (scene && !flat)
         for (const v of scene.views) {
-          v.element.addEventListener('click', (e) => scene.pick(v, e), { signal: events.signal })
-          v.element.addEventListener('dblclick', scene.cancelPick, { signal: events.signal })
+          v.element.addEventListener(
+            'click',
+            (e) => {
+              if (e.detail > 1) return
+              previous = scene.getPoint()
+              scene.pick(v, e)
+            },
+            { signal: events.signal },
+          )
+          v.element.addEventListener(
+            'dblclick',
+            () => {
+              if (previous) scene.locate(previous, false)
+            },
+            {
+              signal: events.signal,
+            },
+          )
         }
       return () => {
-        scene?.cancelPick()
         events.abort()
       }
     }

@@ -2,7 +2,7 @@
 
 [课程目录](README.md) · [回归说明](TESTING.md) · [原项目 80c4799](https://github.com/wangliang101/cursor-dicom-viewer/tree/80c4799591971b20b4bf457e8d05b5d4478d710b)
 
-![工作台的实际渲染画面](chapters/images/20.png)
+![工作台的实际渲染画面](chapters/images/21.png)
 
 ## 先试一个能算出答案的例子
 

@@ -1,20 +1,22 @@
 # Dicom Studio · 从零实现 Web DICOM Viewer
 
-第 20 章 · 怎样证明读者检出的每一章都能跑
+第 21 章 · 量出 MPR 和 VR 的交互延迟
 
-[在线体验](https://wangliang101.github.io/cursor-dicom-viewer/) · [二维入口](https://wangliang101.github.io/cursor-dicom-viewer/?layout=2d) · [逐章 CI](https://github.com/wangliang101/cursor-dicom-viewer/actions/workflows/verify.yml)
+[已发布的在线版](https://wangliang101.github.io/cursor-dicom-viewer/) · [二维入口](https://wangliang101.github.io/cursor-dicom-viewer/?layout=2d) · [逐章 CI](https://github.com/wangliang101/cursor-dicom-viewer/actions/workflows/verify.yml)
 
-[本章讲义](chapters/20.md) · [源码](src/) · [浏览器用例](tests/browser/20.mjs) · [依赖锁文件](package-lock.json)
+[本章讲义](chapters/21.md) · [源码](src/) · [浏览器用例](tests/browser/21.mjs) · [依赖锁文件](package-lock.json)
 
-![当前章节运行画面](chapters/images/20.png)
+![当前章节运行画面](chapters/images/21.png)
 
 桌面默认显示轴位、冠状位、矢状位和体绘制。窄屏默认打开 2D，可用顶栏切到 MPR 或 MPR + VR。点击“定位标记球”，应读到 `51 · 84 · 92` 和 `1400`。在右下角拖动可旋转 VR，打开“剖切”后滚动冠状位可移动剖面。点击“分割”应选中 739 个体素，体积为 886.8 mm³。
 
+本分支沿用主线的像素校验、移动端布局和逐章测试。通过 `npm run build` 和 `PERF_LARGE=1 npm run perf` 可在本机测量拖动。在线体验与本分支独立部署。
+
 推荐 Node.js 24 和带 WebGL 2 的 Chrome。内置数据均为合成示例，不能用于诊疗。
 
-`main` 从第 01 章开始，每章一个提交。提交日期按北京时间的周末排课。`ch01` 至 `ch20` 标签和 `course/season-1` 保留原课程，依赖版本与本专栏有差异。[查看旧版项目](https://github.com/wangliang101/cursor-dicom-viewer/tree/80c4799591971b20b4bf457e8d05b5d4478d710b)。
+`main` 从第 01 章开始，每章一个提交。提交日期按北京时间的周末排课。各章标签和 `course/season-1` 保留原课程，依赖版本与本专栏有差异。[查看旧版项目](https://github.com/wangliang101/cursor-dicom-viewer/tree/80c4799591971b20b4bf457e8d05b5d4478d710b)。
 
-本章升级到 TypeScript 7.1.2、React 19.3.1、Vite 8.4.4 和 Cornerstone3D 5.29.8。升级前后的版本与检查方法见[依赖对照](DESIGN.md#从原工程迁移)。使用 nvm 时先执行 `nvm use`，本机尚未安装 Node.js 24 时执行 `nvm install`。
+第 20 章升级到 TypeScript 7.1.2、React 19.3.1、Vite 8.4.4 和 Cornerstone3D 5.29.8。升级前后的版本与检查方法见[依赖对照](DESIGN.md#从原工程迁移)。使用 nvm 时先执行 `nvm use`，本机尚未安装 Node.js 24 时执行 `nvm install`。
 
 ```sh
 npm ci
@@ -24,19 +26,19 @@ npm run dev
 在另一个终端内可独立验证。首次没有安装 Chrome 时先执行 `npx playwright install chromium`。可通过环境变量 `BROWSER_CHANNEL=chrome` 指定本机 Chrome。
 
 ```sh
-npm run verify -- 20
+npm run verify -- 21
 npm run verify
 ```
 
 第一条执行本章的类型检查、构建及配套用例。第二条还覆盖此前章节。浏览器检查会临时启动本机预览，结束后关闭。成功记录与截图在 `artifacts/`。从完整的专栏仓库单独取出本章时，按标题定位提交，进入新目录后按锁文件安装。
 
 ```sh
-git worktree add --detach ../read-20 "$(git log main --first-parent -1 --format=%H --grep='^ch20 ')"
-cd ../read-20
+git worktree add --detach ../read-21 "$(git log HEAD --first-parent -1 --format=%H --grep='^ch21 ')"
+cd ../read-21
 npm ci
 ```
 
-每章讲义都附有可复现的测试、预期值和排查提示。推送到 `main` 后，GitHub Actions 按提交号分别运行 20 章的累计测试。在本章执行 `npm run history` 可在本机按相同顺序复验，详见[测试说明](TESTING.md)。
+每章讲义都附有可复现的测试、预期值和排查提示。推送到 `main` 后，GitHub Actions 按提交号分别运行所有章节的累计测试。在本章执行 `npm run history` 可在本机按相同顺序复验，详见[测试说明](TESTING.md)。
 
 ## 跟着一颗标记球做验算
 
@@ -77,6 +79,10 @@ npm ci
 - [第 18 章　把实验界面整理成阅片工作台](chapters/18.md)
 - [第 19 章　切换序列时，迟到的结果该归谁](chapters/19.md)
 - [第 20 章　怎样证明读者检出的每一章都能跑](chapters/20.md)
+
+## 性能和任意角度重建
+
+- [第 21 章　拖动慢在哪一帧，怎样让 VR 和 MPR 各做各的事](chapters/21.md)
 
 使用 `npm run sample` 可在 `samples/` 中生成 144 张 Part 10 教学文件。
 

@@ -14,12 +14,18 @@ import {
 import { resolve, join } from 'node:path'
 import { tmpdir } from 'node:os'
 const base = process.cwd()
-const start = Number(process.argv[2] || 1),
-  end = Number(process.argv[3] || 20)
-if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end > 20 || end < start)
-  throw Error('章号须在 1 到 20 之间')
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 const chain = courseCommits()
+const start = Number(process.argv[2] || 1),
+  end = Number(process.argv[3] || chain.length)
+if (
+  !Number.isInteger(start) ||
+  !Number.isInteger(end) ||
+  start < 1 ||
+  end > chain.length ||
+  end < start
+)
+  throw Error(`章号须在 1 到 ${chain.length} 之间`)
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 const temporary = !process.env.REPLAY_ROOT
 const root = process.env.REPLAY_ROOT || mkdtempSync(join(tmpdir(), 'dicom-replay-'))
 mkdirSync(root, { recursive: true })
