@@ -612,3 +612,58 @@ footer #status {
   color: #0c2327;
   font-weight: 650;
 }
+
+#orientation h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#orientation h2 button {
+  font-size: 12px;
+  min-height: 26px;
+  padding: 0 7px;
+  gap: 4px;
+  display: inline-flex;
+  align-items: center;
+}
+#orientation p {
+  color: #a8bccc;
+  line-height: 1.6;
+  margin: 9px 0 0;
+  font-size: 12px;
+}
+.angles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.angles span {
+  display: grid;
+  gap: 3px;
+  font: 13px var(--mono);
+  background: #0a131c;
+  border-radius: 5px;
+  padding: 8px;
+}
+#orientation .angles small {
+  font: 11px var(--mono);
+  color: #4ce1c3;
+}
+#orientation .angles span:nth-child(2) small {
+  color: #ffb964;
+}
+#orientation .angles span:nth-child(3) small {
+  color: #86baff;
+}
+
+.pane .mask {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  pointer-events: none;
+  color: #7effd3;
+  border-radius: 4px;
+  background: rgba(4, 31, 29, 0.85);
+  font: 11px var(--mono);
+  padding: 4px 7px;
+}

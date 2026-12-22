@@ -1,14 +1,16 @@
 # Dicom Studio · 从零实现 Web DICOM Viewer
 
-第 21 章 · 量出 MPR 和 VR 的交互延迟
+第 22 章 · 用 Cornerstone3D 的 CrosshairsTool 做任意角度 MPR
 
 [已发布的在线版](https://wangliang101.github.io/cursor-dicom-viewer/) · [二维入口](https://wangliang101.github.io/cursor-dicom-viewer/?layout=2d) · [逐章 CI](https://github.com/wangliang101/cursor-dicom-viewer/actions/workflows/verify.yml)
 
-[本章讲义](chapters/21.md) · [源码](src/) · [浏览器用例](tests/browser/21.mjs) · [依赖锁文件](package-lock.json)
+[本章讲义](chapters/22.md) · [源码](src/) · [浏览器用例](tests/browser/22.mjs) · [依赖锁文件](package-lock.json)
 
-![当前章节运行画面](chapters/images/21.png)
+![当前章节运行画面](chapters/images/22.png)
 
 桌面默认显示轴位、冠状位、矢状位和体绘制。窄屏默认打开 2D，可用顶栏切到 MPR 或 MPR + VR。点击“定位标记球”，应读到 `51 · 84 · 92` 和 `1400`。在右下角拖动可旋转 VR，打开“剖切”后滚动冠状位可移动剖面。点击“分割”应选中 739 个体素，体积为 886.8 mm³。
+
+**试一下双斜位**　选择定位，悬停十字线，拖圆柄旋转另外两张切面。换一窗再旋转，检查三窗仍穿过标记球。按「回正」恢复初始方向。
 
 本分支沿用主线的像素校验、移动端布局和逐章测试。通过 `npm run build` 和 `PERF_LARGE=1 npm run perf` 可在本机测量拖动。在线体验与本分支独立部署。
 
@@ -26,15 +28,15 @@ npm run dev
 在另一个终端内可独立验证。首次没有安装 Chrome 时先执行 `npx playwright install chromium`。可通过环境变量 `BROWSER_CHANNEL=chrome` 指定本机 Chrome。
 
 ```sh
-npm run verify -- 21
+npm run verify -- 22
 npm run verify
 ```
 
 第一条执行本章的类型检查、构建及配套用例。第二条还覆盖此前章节。浏览器检查会临时启动本机预览，结束后关闭。成功记录与截图在 `artifacts/`。从完整的专栏仓库单独取出本章时，按标题定位提交，进入新目录后按锁文件安装。
 
 ```sh
-git worktree add --detach ../read-21 "$(git log HEAD --first-parent -1 --format=%H --grep='^ch21 ')"
-cd ../read-21
+git worktree add --detach ../read-22 "$(git log HEAD --first-parent -1 --format=%H --grep='^ch22 ')"
+cd ../read-22
 npm ci
 ```
 
@@ -83,6 +85,7 @@ npm ci
 ## 性能和任意角度重建
 
 - [第 21 章　拖动慢在哪一帧，怎样让 VR 和 MPR 各做各的事](chapters/21.md)
+- [第 22 章　用 Cornerstone3D 的 CrosshairsTool 做任意角度 MPR](chapters/22.md)
 
 使用 `npm run sample` 可在 `samples/` 中生成 144 张 Part 10 教学文件。
 

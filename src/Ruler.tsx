@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react'
 import { Enums } from '@cornerstonejs/core'
 import type { PlaneView } from './tools.ts'
 import type { Point } from './volume.ts'
+import { dot } from './geometry.ts'
 import { distance } from './length.ts'
 
-type Line = { a: Point; b: Point; view: string; depth: number; page?: number }
+type Line = { a: Point; b: Point; view: string; depth: number; normal: Point; page?: number }
 export function useRuler(views: PlaneView[], active: boolean, series: unknown) {
   const [lines, setLines] = useState<Line[]>([])
   const [draft, setDraft] = useState<Line>()
@@ -49,6 +50,7 @@ export function useRuler(views: PlaneView[], active: boolean, series: unknown) {
             b: p,
             view: v.id,
             depth: depth(v),
+            normal: v.getCamera().viewPlaneNormal!,
             page: v.id === 'stack' ? v.getCurrentImageIdIndex() : undefined,
           }
           setDraft(current)
@@ -99,7 +101,8 @@ function visible(v: PlaneView, line: Line) {
   return (
     line.view === v.id &&
     (line.page === undefined
-      ? Math.abs(line.depth - depth(v)) < 0.01
+      ? dot(line.normal, v.getCamera().viewPlaneNormal!) > 1 - 1e-6 &&
+        Math.abs(line.depth - depth(v)) < 0.01
       : line.page === v.getCurrentImageIdIndex())
   )
 }

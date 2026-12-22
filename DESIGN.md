@@ -2,7 +2,7 @@
 
 [课程目录](README.md) · [回归说明](TESTING.md) · [原项目 80c4799](https://github.com/wangliang101/cursor-dicom-viewer/tree/80c4799591971b20b4bf457e8d05b5d4478d710b)
 
-![工作台的实际渲染画面](chapters/images/21.png)
+![工作台的实际渲染画面](chapters/images/22.png)
 
 ## 先试一个能算出答案的例子
 
@@ -11,7 +11,8 @@
 | 操作 | 观察点 |
 | --- | --- |
 | 键盘 1、2、3 或顶栏同组图标 | 在单张序列、三面和三面加 VR 之间切换。光标在数值框里时数字只用于输入 |
-| 选定位后单击一个切面，滚轮前进 | 十字线在同一世界点相交。坐标以 mm 显示 |
+| 选定位 / 斜切后单击一个切面，滚轮前进 | 十字线在同一世界点相交。坐标以 mm 显示 |
+| 悬停参考线，拖动圆形手柄 | 绕当前视口法向旋转另外两个切面。换窗继续拖动可做双斜位。点击回正，保留体内交点并恢复标准方向 |
 | 调窗、平移或缩放 | 左键在二维切面拖动。VR 左键旋转，右键缩放 |
 | 双击二维切面或点窗内右上角 | 放大视口。Esc 退出，移动端优先收起侧栏 |
 | 厚层选择 MIP 或 MinIP | 只改变冠状位。厚度指完整范围，探针仍读取中心面 |
@@ -47,10 +48,17 @@ flowchart TD
 | 文件与几何 | [catalog](src/catalog.ts)、[geometry](src/geometry.ts)、[phantom](src/phantom.ts) | 从 DICOM 头得出法向量，以 IPP 与法向点积排序。检查方向、位移、采样间隔、UID。多组数据按检查和序列分组 |
 | 选择与生命周期 | [useStudy](src/useStudy.ts)、[latest](src/latest.ts)、[resources](src/resources.ts) | 只有最后一次选择能提交。先校验待显示的切片再切换。每个渲染会话持有独立的文件 ID、引擎和清理函数 |
 | 二维 | [engine](src/engine.ts)、[window](src/window.ts)、[tools](src/tools.ts) | 保留最新滚动目标。异步解码结束后更新索引。调窗、缩放和平移有明确的起点 |
-| MPR 与 VR | [volume](src/volume.ts)、[vr](src/vr.ts)、[transfer](src/transfer.ts)、[cut](src/cut.ts) | 三个正交视口一次注册。VR 作为附加视口启停，四窗共享一份体数据和同一引擎。VR 拥有独立工具组与相机 |
-| 交互与结果 | [Ruler](src/Ruler.tsx)、[grow](src/grow.ts)、[Mask](src/Mask.tsx)、[useWorkspace](src/useWorkspace.ts) | 长度用世界坐标，区域生长用体素索引，覆盖层按相机投影。抽屉、放大和键盘状态单独管理 |
+| MPR 与 VR | [mpr](src/mpr.ts)、[volume](src/volume.ts)、[vr](src/vr.ts)、[transfer](src/transfer.ts)、[cut](src/cut.ts) | 三个正交视口一次注册。VR 作为附加视口启停，四窗共享一份体数据和同一引擎。VR 拥有独立工具组与相机 |
+| 交互与结果 | [Ruler](src/Ruler.tsx)、[grow](src/grow.ts)、[Mask](src/Mask.tsx)、[useWorkspace](src/useWorkspace.ts) | 长度用世界坐标，区域生长用体素索引，覆盖层使用共享的 [Labelmap](src/labelmap.ts)。抽屉、放大和键盘状态单独管理 |
 
 课程保持同步解码后建体的路线，每批并发最多 4 个加载任务。关闭时先断开监听与观察，再释放工具组、视口、体和本地图像引用。在途解码可能稍后才结束。首帧检查无法替后续所有切片和 GPU 作保证，三维不可用时保留二维路径。缓存计数不代表显卡驱动实际占用的显存。
+
+## 哪些功能交给库
+
+- `CrosshairsTool` 管理交点、手柄、参考线和相机旋转，`StackScrollTool` 负责 MPR 滚轮，`PanTool` 和 `ZoomTool` 负责 MPR 平移和缩放。第 22 章替换此前固定的 SVG 十字线。工具按会话创建和释放。
+- `TrackballRotateTool` 和 `ZoomTool` 独立服务第四窗。通过公开接口选择原生固定交互步长或动态帧预算。只用 `?vr=adaptive` 切换预算，静止后都恢复原始画质。
+- 应用负责工具模式、单击和双击衔接、角度显示、体外保护、联动剖切和精确的验收读数。第 7 章的二维交互与三窗调窗保留课程中的映射。此版本的 `WindowLevelTool` 会请求同一体的其他视口重画，所以三窗调窗只更新切面，把独立的 VR 传递函数留给第四窗。第 15 至 17 章中的世界坐标标尺和六邻域算法仍用于教学。
+- 切面倾斜后，三窗共享同一份 Cornerstone Labelmap。标签随相机渲染。厚层投影暂停该窗的标签与标尺。角度是该面与初始法向的夹角，不是欧拉角输入框。
 
 ## 从原工程迁移
 

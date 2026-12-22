@@ -1,6 +1,7 @@
-import { utilities } from '@cornerstonejs/core'
+import { useLayoutEffect, useMemo } from 'react'
 import type { Scene, Plane, Probe, Point } from './volume.ts'
 import { cubicMillimeters } from './grow.ts'
+import { attachLabelmap } from './labelmap.ts'
 export function Mask({
   points,
   plane,
@@ -12,27 +13,21 @@ export function Mask({
   scene: Scene
   probe: Probe
 }) {
-  if (!points.length || scene.signal.aborted) return null
+  useLayoutEffect(() => attachLabelmap(scene, plane, points), [scene, plane, points])
+  // 保留第 17 章标准层位的格点计数。斜切不对应任何一个固定的 IJK 层。
   const axis = { axial: 2, coronal: 1, sagittal: 0 }[plane]
-  const section = points.filter((p) => p[axis] === probe.ijk[axis])
-  if (!section.length) return null
-  function corner(p: Point, d: number) {
-    const index = p.map((x, i) => (i === axis ? x : x + d)) as Point
-    return scene
-      .ortho(plane)
-      .worldToCanvas(utilities.transformIndexToWorld(scene.volume.imageData!, index))
-  }
-  const path = section
-    .map((p) => {
-      const [x, y] = corner(p, -0.5),
-        [u, v] = corner(p, 0.5)
-      return ['M', x, y, 'H', u, 'V', v, 'H', x, 'Z'].join(' ')
-    })
-    .join(' ')
+  const counts = useMemo(() => {
+    const slices: number[] = []
+    for (const p of points) slices[p[axis]] = (slices[p[axis]] ?? 0) + 1
+    return slices
+  }, [axis, points])
+  if (!points.length || scene.signal.aborted) return null
+  const count = probe.tilt[plane] > 0.01 ? undefined : (counts[probe.ijk[axis]] ?? 0)
+  if (count === 0) return null
   return (
-    <svg className="overlay mask" data-count={section.length}>
-      <path d={path} fill="#25f2b4" fillOpacity=".64" />
-    </svg>
+    <span className="mask" data-count={count}>
+      {count === undefined ? '斜位标签' : '截面 · ' + count + ' 格'}
+    </span>
   )
 }
 export function VolumeResult({ scene, count }: { scene: Scene; count: number }) {

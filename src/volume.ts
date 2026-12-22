@@ -11,7 +11,8 @@ import {
   type Types,
 } from '@cornerstonejs/core'
 import { boot } from './engine.ts'
-import { register, release, bindWheel } from './resources.ts'
+import { attachMPR } from './mpr.ts'
+import { register, release } from './resources.ts'
 import type { Series } from './catalog.ts'
 
 import { registerVR } from './vr.ts'
@@ -34,7 +35,13 @@ async function decode(ids: string[], signal: AbortSignal, progress: (s: string) 
   if (ids.some((id) => !cache.getImage(id))) throw Error('缓存容量不足，请减少输入文件')
 }
 
-export type Probe = { world: Point; ijk: Point; value: number; marks: Record<string, Types.Point2> }
+export type Probe = {
+  world: Point
+  ijk: Point
+  value: number | undefined
+  normals: Record<Plane, Point>
+  tilt: Record<Plane, number>
+}
 export async function openVolume(
   root: HTMLElement,
   series: Series,
@@ -94,35 +101,61 @@ export async function openVolume(
       volume.dimensions.map((v) => Math.floor(v / 2)) as Point,
     ) as Point
     let point = center
+    const base = views.map((v) => [...v.getCamera().viewPlaneNormal!])
+    const valid = (p: Point) =>
+      utilities
+        .transformWorldToIndex(data, p)
+        .every((n: number, i: number) => Number.isFinite(n) && n >= 0 && n < volume.dimensions[i])
+    let pending = 0
+    events.signal.addEventListener('abort', () => cancelAnimationFrame(pending), { once: true })
     function project() {
       if (events.signal.aborted) return
       const ijk = utilities.transformWorldToIndex(data, point) as Point
-      const value = Number(volume.voxelManager!.getAtIJKPoint(ijk))
-      const marks = Object.fromEntries(planes.map((p) => [p, ortho(p).worldToCanvas(point)]))
-      onProbe({ world: point, ijk, value, marks })
+      const value = valid(point) ? Number(volume.voxelManager!.getAtIJKPoint(ijk)) : undefined
+      const normals = {} as Record<Plane, Point>,
+        tilt = {} as Record<Plane, number>
+      planes.forEach((p, i) => {
+        const n = (normals[p] = ortho(p).getCamera().viewPlaneNormal!)
+        const cosine = n.reduce((s, x, k) => s + x * base[i][k], 0)
+        tilt[p] = (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI
+      })
+      onProbe({ world: point, ijk, value, normals, tilt })
     }
-    function locate(target: Point, snap = true) {
-      const ijk = utilities.transformWorldToIndex(data, target) as Point
-      if (ijk.some((x, i) => !Number.isFinite(x) || x < 0 || x >= volume.dimensions[i])) return
-      point = snap ? (utilities.transformIndexToWorld(data, ijk) as Point) : target
-      for (const v of views) v.jumpToWorld(point)
+    function refresh() {
+      if (!pending)
+        pending = requestAnimationFrame(() => {
+          pending = 0
+          project()
+        })
+    }
+    const mpr = attachMPR(
+      views,
+      events.signal,
+      valid,
+      (p) => {
+        point = p
+        refresh()
+      },
+      refresh,
+    )
+    function locate(target: Point, fromStack = false) {
+      if (!valid(target)) return
+      // 偶数矩阵的 2D 相机中心可能落在两层之间。仅在从新切片进入 MPR 时
+      // 对齐一次体素中心，让原生滚轮往返一格时恢复同一图像。斜切交点保留浮点值。
+      const world = fromStack
+        ? utilities.transformIndexToWorld(data, utilities.transformWorldToIndex(data, target))
+        : target
+      mpr.cursor.setToolCenter(world)
+      cancelAnimationFrame(pending)
+      pending = 0
       project()
     }
-    function pick(v: VolumeViewport, e: MouseEvent) {
-      const box = v.element.getBoundingClientRect()
-      locate(v.canvasToWorld([e.clientX - box.left, e.clientY - box.top]))
+    function standardPlanes() {
+      const anchor = valid(point) ? point : center
+      for (const p of planes) ortho(p).setOrientation(orientations[p], false, true)
+      mpr.cursor.computeToolCenter()
+      locate(anchor)
     }
-    for (const v of views)
-      bindWheel(
-        v.element,
-        (e) => {
-          e.preventDefault()
-          const normal = v.getCamera().viewPlaneNormal!
-          const jump = utilities.getSpacingInNormalDirection(volume, normal)
-          locate(point.map((x, i) => x + normal[i] * jump * Math.sign(e.deltaY)) as Point, false)
-        },
-        events.signal,
-      )
     locate(center)
     // 引擎有待绘制帧时 resize 可能提前返回。等缓冲区与 CSS 尺寸吻合再投影十字线。
     // 平行相机保留纵向比例，竖屏还要为横向留出空间。保留用户缩放倍数。
@@ -176,8 +209,8 @@ export async function openVolume(
       engine,
       ortho,
       locate,
-      pick,
-      getPoint: () => point,
+      selectTool: mpr.select,
+      standardPlanes,
       center,
       dispose,
       project,

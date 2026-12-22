@@ -55,23 +55,28 @@ export default async function ({ page, click, loc, wait, txt, assert, loaded, sh
   await click('定位标记球')
   const expected = await txt('#ijk')
   assert.equal(expected, '51 · 84 · 92')
-  // 在同一帧内发出两个操作，第二个必须胜出，即使第一个还在等待双击。
+  // 在同一帧内发出两个操作，第二个必须胜出，覆盖原生工具对双击的延迟判定。
   await page.evaluate(() => {
     const pane = document.querySelector('#axial .canvas')
     const rect = pane.getBoundingClientRect()
-    pane.dispatchEvent(
-      new MouseEvent('click', {
-        bubbles: true,
-        detail: 1,
-        clientX: rect.left + rect.width / 2,
-        clientY: rect.top + rect.height / 2,
-      }),
-    )
+    for (const type of ['mousedown', 'mouseup', 'click']) {
+      pane.dispatchEvent(
+        new MouseEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          view: window,
+          detail: 1,
+          buttons: type === 'mousedown' ? 1 : 0,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+        }),
+      )
+    }
     Array.from(document.querySelectorAll('button'))
       .find((b) => b.textContent.trim() === '定位标记球')
       .click()
   })
-  // 等待越过 245 ms 的单击判定窗口，防止断言只读到点击前的旧值。
+  // 等待越过旧版单击判定窗口，防止断言只读到点击前的旧值。
   await page.waitForTimeout(350)
   assert.equal(await txt('#ijk'), expected)
   assert.equal(await txt('#voxel'), '1400')
