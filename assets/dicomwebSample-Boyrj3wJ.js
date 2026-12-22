@@ -1,0 +1,6 @@
+import{p as e}from"./index-BPzJEiwF.js";var t=`http://127.0.0.1:8046/dicom-web`,n=`2.25.1836450873264587699923148765`,r=n+`.1`,i=n+`.2`,a=`20250101`,o=Array.from({length:15},(e,t)=>n+`.4.`+(86+t));function s(e){return new Response(JSON.stringify(e),{headers:{"Content-Type":`application/dicom+json`}})}function c(e,t){return{vr:e,Value:[t]}}var l=async(t,n)=>{n?.signal?.throwIfAborted();let l=new URL(String(t)),u=l.pathname.slice(10),d=`/studies/`+r+`/series`,f=d+`/`+i+`/instances`;if(u===`/studies`){let e=l.searchParams.get(`StudyDate`);return s(e&&e!==`20250101`?[]:[{"0020000D":c(`UI`,r),"00080020":c(`DA`,a)}])}if(u===d)return s([{"0020000E":c(`UI`,i),"00080060":c(`CS`,`CT`),"00200011":c(`IS`,1),"00201209":c(`IS`,o.length)}]);if(u===f){let e=Number(l.searchParams.get(`offset`)||0);return s(o.slice(e,e+Number(l.searchParams.get(`limit`)||512)).map(e=>({"00080018":c(`UI`,e)})))}let p=o.indexOf(u.slice(98));if(u.startsWith(f+`/`)&&p>=0){let t=e(85+p);return new Response(new Blob([`--lesson\r
+Content-Type: application/dicom\r
+\r
+`,t,`\r
+--lesson--\r
+`]),{headers:{"Content-Type":`multipart/related; type="application/dicom"; boundary="lesson"`}})}return new Response(null,{status:404})};export{a as date,t as demoRoot,l as exampleFetch,i as series,r as study};
