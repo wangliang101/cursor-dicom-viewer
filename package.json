@@ -15,6 +15,7 @@
     "browser": "node tests/browser/run.mjs",
     "format": "prettier --write src tests scripts vite.config.ts",
     "sample": "node scripts/sample.mjs",
+    "perf": "node scripts/perf.mjs",
     "history": "node scripts/history.mjs"
   },
   "dependencies": {

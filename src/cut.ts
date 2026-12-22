@@ -4,6 +4,8 @@ export function createCut(actor: Types.VolumeActor, view: VolumeViewport3D, sign
   const mapper = actor.getMapper()!
   const plane = vtkPlane.newInstance({ normal: [0, 1, 0] })
   let active = false
+  view.element.dataset.planes = String(mapper.getClippingPlanes().length)
+  view.element.dataset.cut = 'off'
   const remove = () => {
     if (active) mapper.removeClippingPlane(plane)
     active = false
@@ -17,7 +19,9 @@ export function createCut(actor: Types.VolumeActor, view: VolumeViewport3D, sign
     { once: true },
   )
   return function cut(enabled: boolean, origin: Types.Point3) {
+    if (!enabled && !active) return
     if (enabled) {
+      if (active && Math.abs(plane.getOrigin()[1] - origin[1]) < 1e-4) return
       plane.setOrigin(...origin)
       if (!active) mapper.addClippingPlane(plane)
       active = true

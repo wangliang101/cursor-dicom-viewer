@@ -108,7 +108,18 @@ function section(k: number) {
   return pixels
 }
 
-export function makeSlice(k: number, group = 0) {
+// 压测用最近邻扩展矩阵，保持同一物理视野，不额外制造解剖细节。
+function largeSection(k: number) {
+  const source = new Int16Array(section(k).buffer)
+  const large = new Int16Array(512 * 512)
+  for (let y = 0; y < 512; y++)
+    for (let x = 0; x < 512; x++)
+      large[y * 512 + x] =
+        source[Math.floor((y * SIZE) / 512) * SIZE + Math.floor((x * SIZE) / 512)]
+  return new Uint8Array(large.buffer)
+}
+export function makeSlice(k: number, group = 0, large = false) {
+  const size = large ? 512 : SIZE
   if (!Number.isInteger(k) || k < 0 || k >= DEPTH) throw Error('超出体模范围')
   const instance = uid + '.4.' + (k + 1) + (group ? '.' + group : '')
   const meta = [
@@ -159,9 +170,9 @@ export function makeSlice(k: number, group = 0) {
       field(0x00201040, 'LO', ''),
       field(0x00280002, 'US', 1),
       field(0x00280004, 'CS', 'MONOCHROME2'),
-      field(0x00280010, 'US', SIZE),
-      field(0x00280011, 'US', SIZE),
-      field(0x00280030, 'DS', '1\\1'),
+      field(0x00280010, 'US', size),
+      field(0x00280011, 'US', size),
+      field(0x00280030, 'DS', large ? '0.375\\0.375' : '1\\1'),
       field(0x00280100, 'US', 16),
       field(0x00280101, 'US', 16),
       field(0x00280102, 'US', 15),
@@ -171,7 +182,7 @@ export function makeSlice(k: number, group = 0) {
       field(0x00281052, 'DS', '0'),
       field(0x00281053, 'DS', '1'),
       field(0x00281054, 'LO', 'HU'),
-      field(0x7fe00010, 'OW', section(k)),
+      field(0x7fe00010, 'OW', large ? largeSection(k) : section(k)),
     ],
     'slice-' + String(label).padStart(3, '0') + '.dcm',
     { type: 'application/dicom' },

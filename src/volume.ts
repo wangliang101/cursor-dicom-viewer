@@ -106,7 +106,6 @@ export async function openVolume(
       if (ijk.some((x, i) => !Number.isFinite(x) || x < 0 || x >= volume.dimensions[i])) return
       point = snap ? (utilities.transformIndexToWorld(data, ijk) as Point) : target
       for (const v of views) v.jumpToWorld(point)
-      engine.renderViewports([...planes])
       project()
     }
     function pick(v: VolumeViewport, e: MouseEvent) {
@@ -178,6 +177,7 @@ export async function openVolume(
       ortho,
       locate,
       pick,
+      getPoint: () => point,
       center,
       dispose,
       project,
