@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       history:
-        description: 逐个检出并复验 ch01 至 ch21
+        description: 逐个检出并复验 ch01 至 ch22
         type: boolean
         default: false
 permissions:

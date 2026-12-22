@@ -3,9 +3,13 @@ import type { PlaneView } from './tools.ts'
 import { useEffect, useState } from 'react'
 import { Enums } from '@cornerstonejs/core'
 
+import { utilities } from '@cornerstonejs/tools'
+import type { Point } from './volume.ts'
 function orientation(d: number[]) {
-  const i = d.map(Math.abs).indexOf(Math.max(...d.map(Math.abs)))
-  return (d[i] > 0 ? 'LPS' : 'RAI')[i]
+  return utilities.orientation
+    .getOrientationStringLPS(d as Point)
+    .replace('H', 'S')
+    .replace('F', 'I')
 }
 export function Compass({ view }: { view?: PlaneView }) {
   const [axes, setAxes] = useState<string[]>([])

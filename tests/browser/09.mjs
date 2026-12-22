@@ -5,7 +5,7 @@ export default async function ({ wait, page, loc, click, txt, assert, shot, drag
   await wait(() => document.querySelector('#voxel')?.textContent === '1400')
   assert.equal(await txt('#ijk'), '51 · 84 · 92')
   assert.equal(await txt('#world'), '-45 · -12 · 24')
-  assert.equal(await loc('.overlay circle').count(), 3)
+  assert.equal(await loc('.canvas svg circle[r="2.5"]').count(), 3)
   await shot()
   const el = loc('#axial .canvas')
   await el.click({ position: { x: 5, y: 5 } })
@@ -22,7 +22,7 @@ export default async function ({ wait, page, loc, click, txt, assert, shot, drag
       document.querySelector('#size').textContent.endsWith('758'),
   )
   await click('定位')
-  const cross = await loc('#axial circle').boundingBox()
-  await page.mouse.click(cross.x + 5, cross.y + 5)
+  const cross = await loc('#axial .canvas svg circle[r="2.5"]').boundingBox()
+  await page.mouse.click(cross.x + cross.width / 2, cross.y + cross.height / 2)
   assert.equal(await txt('#ijk'), '51 · 84 · 92')
 }

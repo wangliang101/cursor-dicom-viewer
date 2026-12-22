@@ -69,7 +69,7 @@ try {
     const canvasShot = async (q) =>
       loc(q).screenshot({
         style:
-          '.pane > :not(.canvas) {visibility: hidden !important} .canvas svg {visibility: hidden !important}',
+          '#resources, .pane > :not(.canvas) {visibility: hidden !important} .canvas svg {visibility: hidden !important}',
       })
     const pixels = async (q) => PNG.sync.read(await canvasShot(q)).data
     const loaded = async (q) => {

@@ -77,12 +77,14 @@ export function Toolbar({
         </div>
         <div className="tools">
           <button
+            aria-label="定位"
+            title="定位 / 斜切 · 悬停参考线，拖动圆柄旋转"
             disabled={mode === '2D'}
             aria-pressed={tool === '定位'}
             onClick={() => choose('定位')}
           >
             <Crosshair />
-            定位
+            定位 / 斜切
           </button>
         </div>
         <Navigation tool={tool} choose={choose} reset={reset} />

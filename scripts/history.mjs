@@ -16,9 +16,9 @@ const base = process.cwd()
 const temporary = !process.env.REPLAY_ROOT
 const root = process.env.REPLAY_ROOT || mkdtempSync(join(tmpdir(), 'dicom-replay-'))
 const start = Number(process.argv[2] || 1),
-  end = Number(process.argv[3] || 21)
-if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end > 21 || end < start)
-  throw Error('章号须在 1 到 21 之间')
+  end = Number(process.argv[3] || 22)
+if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end > 22 || end < start)
+  throw Error('章号须在 1 到 22 之间')
 mkdirSync(root, { recursive: true })
 console.log('复验目录', root)
 const reports = resolve('artifacts/history')

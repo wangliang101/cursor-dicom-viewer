@@ -63,8 +63,8 @@ export function App() {
       setCut(false)
       return
     }
-    if (vr && !vr.signal.aborted && probe) vr.cut(cut, probe.world)
-  }, [vr, quad, cut, probe?.world])
+    if (vr && !vr.signal.aborted && probe) vr.cut(cut, probe.world, probe.normals.coronal)
+  }, [vr, quad, cut, probe])
   useEffect(() => {
     setVR(undefined)
     if (!scene || scene.signal.aborted || !quad) return
@@ -143,7 +143,7 @@ export function App() {
     openVolume(primary.current!, current, abort.signal, setProgress, setProbe)
       .then((v) => {
         if (!abort.signal.aborted) {
-          if (saved.current) v.locate(saved.current.world, false)
+          if (saved.current) v.locate(saved.current.world)
           setScene(v)
         }
       })
@@ -171,35 +171,8 @@ export function App() {
     setWindow(views(), voi)
   }, [session, scene, voi, index])
   useEffect(() => {
-    if (tool === '测量') return
-    if (tool === '定位') {
-      const events = new AbortController()
-      let previous: Probe['world'] | undefined
-      if (scene && !flat)
-        for (const v of scene.views) {
-          v.element.addEventListener(
-            'click',
-            (e) => {
-              if (e.detail > 1) return
-              previous = scene.getPoint()
-              scene.pick(v, e)
-            },
-            { signal: events.signal },
-          )
-          v.element.addEventListener(
-            'dblclick',
-            () => {
-              if (previous) scene.locate(previous, false)
-            },
-            {
-              signal: events.signal,
-            },
-          )
-        }
-      return () => {
-        events.abort()
-      }
-    }
+    if (!flat && scene && !scene.signal.aborted) scene.selectTool(tool)
+    if (tool === '测量' || tool === '定位' || (!flat && tool !== '调窗')) return
     const remove = views().map((v) =>
       bindNavigation(
         v,
@@ -221,7 +194,10 @@ export function App() {
       v.resetCamera()
       v.render()
     })
-    if (scene && !scene.signal.aborted && probe) scene.locate(probe.world, false)
+    if (scene && !scene.signal.aborted && probe) {
+      scene.standardPlanes()
+      scene.locate(probe.world)
+    }
     if (vr && !vr.signal.aborted) vr.reset()
   }
   function layout(next: Layout) {
@@ -243,6 +219,7 @@ export function App() {
       }
       if (tool === '定位') choose('调窗')
     } else if (flat && session && !session.signal.aborted) {
+      if (tool === '调窗') choose('定位')
       const world = session.view.getCamera().focalPoint!
       if (!saved.current || saved.current.index !== index) saved.current = { world, index }
     }
@@ -455,6 +432,7 @@ export function App() {
             {probe && scene && (
               <ProbePanel
                 probe={probe}
+                restore={scene.standardPlanes}
                 marker={current?.demo ? () => scene.locate([-45, -12, 24]) : undefined}
               />
             )}
@@ -519,7 +497,7 @@ export function App() {
           {!current ? 'DICOM Studio' : current.demo ? '合成体模' : '本地 CT'}　·　仅供教学
         </strong>
         <span className="hint">
-          {flat ? '滚轮翻片' : '滚轮移动切面　/　双击放大'}　·　左键{tool}
+          {flat ? '滚轮翻片' : '滚轮翻片　/　双击放大'}　·　左键{tool}
         </span>
         <span id="status">
           {busy
