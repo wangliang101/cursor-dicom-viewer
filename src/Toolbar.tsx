@@ -17,6 +17,7 @@ const layoutIcon = [Scan, PanelsTopLeft, LayoutGrid]
 interface Props {
   mode: Layout
   tool: MouseTool
+  ready: boolean
   change: (mode: Layout) => void
   choose: (t: MouseTool) => void
   reason?: string
@@ -31,6 +32,7 @@ interface Props {
 export function Toolbar({
   mode,
   tool,
+  ready,
   change,
   choose,
   reason,
@@ -78,8 +80,13 @@ export function Toolbar({
         <div className="tools">
           <button
             aria-label="定位"
-            title="单击图像定位 · 拖参考线移位 · 拖圆柄旋转"
-            disabled={mode === '2D'}
+            title={
+              mode === '2D'
+                ? '请切换到 MPR 或 MPR + VR 进行定位'
+                : '单击图像定位 · 拖参考线移位 · 拖圆柄旋转'
+            }
+            disabled={!ready || mode === '2D'}
+            data-mouse="定位"
             aria-pressed={tool === '定位'}
             onClick={() => choose('定位')}
           >
@@ -87,7 +94,7 @@ export function Toolbar({
             定位 / 斜切
           </button>
         </div>
-        <Navigation tool={tool} choose={choose} reset={reset} />
+        <Navigation tool={tool} choose={choose} reset={reset} ready={ready} />
         {children}
       </nav>
       <div className="switches">

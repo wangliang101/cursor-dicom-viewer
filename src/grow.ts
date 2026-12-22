@@ -1,4 +1,10 @@
-// 仅用于小规模体模。体素坐标按 [列, 行, 层]，六邻域只经共享面连通。
+// 小规模区域生长练习。体素坐标按 [列, 行, 层]，六邻域只经共享面连通。
+export const defaultThreshold = 1200
+export function seedIssue(value: number | undefined, threshold: number) {
+  if (value === undefined || !Number.isFinite(value)) return '交点在数据范围外，请在图像内重新定位'
+  if (value < threshold) return `当前读数 ${value} 低于阈值 ${threshold}`
+  return ''
+}
 type Index = [number, number, number]
 const neighbors: Index[] = [
   [1, 0, 0],
@@ -22,7 +28,7 @@ export function grow(seed: Index, dims: Index, read: (p: Index) => number, thres
   }
   offer(seed)
   for (let head = 0; head < voxels.length; head++) {
-    if (voxels.length > 20000) throw Error('超过体模练习的区域上限。')
+    if (voxels.length > 20000) throw Error('超过 20,000 个体素的练习上限，请提高阈值')
     const [i, j, k] = voxels[head]
     for (const [di, dj, dk] of neighbors) offer([i + di, j + dj, k + dk])
   }

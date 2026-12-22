@@ -41,7 +41,6 @@ function createLayer(scene: Scene, points: Point[]) {
   scene.signal.addEventListener('abort', dispose, { once: true })
   return (plane: Plane) => {
     const view = scene.ortho(plane)
-    const camera = view.getCamera()
     const installing = new AbortController()
     // 5.29.8 的 addActors 会临时 resetCamera，再恢复视图。避免把这次内部
     // 复位传给 CrosshairsTool，否则三个平面都会回到体中心。
@@ -57,6 +56,8 @@ function createLayer(scene: Scene, points: Point[]) {
       Core.Events.ACTORS_CHANGED,
       () => {
         if (!view.getActors().some((a) => a.referencedId === segmentationId)) return
+        // 标签实际装入可能晚一帧。在首次 addActor 时才取相机，保留等待期间的回正和定位。
+        const camera = view.getCamera()
         // addActor 和外层 addActors 都发 ACTORS_CHANGED。等当前同步调用栈
         // 完成，只在批量添加和临时复位全部结束后恢复一次。
         queueMicrotask(() => {

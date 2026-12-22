@@ -56,13 +56,21 @@ export function bindNavigation(
     },
     { signal },
   )
-  for (const name of ['lostpointercapture', 'pointercancel', 'pointerup'])
+  function cancel() {
+    if (drag && el.hasPointerCapture(drag.id)) el.releasePointerCapture(drag.id)
+    drag = undefined
+  }
+  for (const name of ['lostpointercapture', 'pointercancel', 'pointerup'] as const)
     el.addEventListener(
       name,
-      () => {
-        drag = undefined
+      (e) => {
+        if (drag?.id === e.pointerId) cancel()
       },
       { signal },
     )
-  return () => controller.abort()
+  window.addEventListener('blur', cancel, { signal })
+  return () => {
+    controller.abort()
+    cancel()
+  }
 }

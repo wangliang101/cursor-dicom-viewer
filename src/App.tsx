@@ -20,6 +20,7 @@ import { transfer, defaultTF } from './transfer.ts'
 import { projectSlab, type Projection } from './projection.ts'
 import { useRuler } from './Ruler.tsx'
 import { useRegion } from './useRegion.ts'
+import { RegionNotice } from './RegionNotice.tsx'
 import { Slice, Ruler, Undo2, ScanLine } from 'lucide-react'
 import { Mask, VolumeResult } from './Mask.tsx'
 import { Compass, ZoomPane } from './chrome.tsx'
@@ -76,6 +77,8 @@ export function App() {
       .catch((e) => {
         if (!controller.signal.aborted && !scene.signal.aborted) {
           setError('体绘制不可用 · ' + e.message)
+          ui.setSolo('')
+          ui.setActive('axial')
           setMode('MPR')
         }
       })
@@ -152,6 +155,8 @@ export function App() {
       .catch((e) => {
         if (!abort.signal.aborted) {
           setError(e.message)
+          ui.setSolo('')
+          ui.setActive('axial')
           choose('调窗')
           setMode('2D')
         }
@@ -172,7 +177,7 @@ export function App() {
   useEffect(() => {
     setWindow(views(), voi)
   }, [session, scene, voi, index])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!flat && scene && !scene.signal.aborted) scene.selectTool(tool)
     if (tool === '测量' || tool === '定位' || (!flat && tool !== '调窗')) return
     const remove = views().map((v) =>
@@ -187,6 +192,8 @@ export function App() {
     return () => remove.forEach((f) => f())
   }, [session, scene, tool, flat, mode, solo])
   function reset() {
+    region.dismiss()
+    const anchor = scene && !scene.signal.aborted ? scene.sample().world : undefined
     setProjection('MPR')
     setThickness(32)
     setCut(false)
@@ -196,13 +203,14 @@ export function App() {
       v.resetCamera()
       v.render()
     })
-    if (scene && !scene.signal.aborted && probe) {
+    if (scene && !scene.signal.aborted && anchor) {
       scene.standardPlanes()
-      scene.locate(probe.world)
+      scene.locate(anchor)
     }
     if (vr && !vr.signal.aborted) vr.reset()
   }
   function layout(next: Layout) {
+    region.dismiss()
     if (mode === next) {
       if (solo) ui.toggle(solo)
       return
@@ -215,12 +223,13 @@ export function App() {
     }
     setError('')
     if (next === '2D') {
-      if (probe && current?.step) {
+      if (scene && !scene.signal.aborted && current?.step) {
+        const { world } = scene.sample()
         const n = normal(rows[0].iop)
-        const position = dot(n, probe.world)
+        const position = dot(n, world)
         const diff = rows.map((s) => Math.abs(dot(n, s.ipp) - position))
         const i = diff.reduce((best, d, i) => (d < diff[best] - 1e-6 ? i : best), 0)
-        saved.current = { world: probe.world, index: i }
+        saved.current = { world, index: i }
       }
       if (tool === '定位') choose('调窗')
     } else if (flat && session && !session.signal.aborted) {
@@ -234,7 +243,8 @@ export function App() {
   useLayoutEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.key === 'Escape' && !e.isComposing && !e.defaultPrevented) {
-        if (ui.mobile && (left || right)) {
+        if (region.reason) region.dismiss()
+        else if (ui.mobile && (left || right)) {
           ui.close()
           document
             .querySelector<HTMLButtonElement>(
@@ -261,12 +271,30 @@ export function App() {
   })
   const row = rows[index]
   const region = useRegion(scene, current?.demo === true, probe)
+  const ready = views().length > 0
+  const canSegment = !flat && ready && !!probe
+  const segmentHint = !canSegment
+    ? current?.reason || (flat ? '请在规则序列的 MPR 或 MPR + VR 中分割' : '等待三面重建完成')
+    : region.region.length
+      ? '清除分割掩膜，保留当前工具'
+      : '以当前交点为种子 · 阈值 ' + region.threshold + ' · 再次点击清除'
+  function showSlices() {
+    if (solo === 'vr') ui.toggle('vr')
+    if (ui.active === 'vr') ui.setActive('axial')
+  }
+  function selectMouse(next: MouseTool) {
+    region.dismiss()
+    showSlices()
+    choose(next)
+  }
   const calibrated =
     !!row && row.spacing.length === 2 && row.spacing.every((x) => Number.isFinite(x) && x > 0)
   const ruler = useRuler(
     calibrated ? views().filter((v) => v.id !== 'coronal' || projection === 'MPR') : [],
     tool === '测量',
     current,
+    mode,
+    solo,
   )
   return (
     <>
@@ -274,7 +302,8 @@ export function App() {
         mode={mode}
         tool={tool}
         change={layout}
-        choose={choose}
+        ready={ready}
+        choose={selectMouse}
         reset={reset}
         reason={current?.step ? undefined : current?.reason || '请选择规则序列'}
         left={left}
@@ -285,32 +314,50 @@ export function App() {
       >
         <div className="tools">
           <button
-            disabled={!calibrated}
+            data-mouse="测量"
+            title={calibrated ? '拖动画线 · Esc 取消 · 仅限薄层' : '测量需要有效的像素间距'}
+            disabled={!ready || !calibrated}
             aria-pressed={tool === '测量'}
-            onClick={() => choose('测量')}
+            onClick={() => selectMouse('测量')}
           >
             <Ruler />
             测量
           </button>
-          <button disabled={!ruler.lines.length} onClick={ruler.undo}>
+          <button disabled={!ruler.canUndo} title="撤销当前可见的最后一条测量" onClick={ruler.undo}>
             <Undo2 />
             撤销
           </button>
         </div>
-        <button
-          id="segment"
-          disabled={!current?.demo || !scene}
-          aria-pressed={!!region.region.length}
-          title="仅限内置体模 · 使用探针位置作为种子"
-          onClick={region.segment}
-        >
-          <ScanLine />
-          分割
-        </button>
-        <button disabled={!quad || !vr} aria-pressed={cut} onClick={() => setCut(!cut)}>
-          <Slice />
-          剖切
-        </button>
+        <div className="tools effects" role="group" aria-label="显示与分割">
+          <button
+            id="segment"
+            aria-label="分割"
+            aria-description={segmentHint}
+            disabled={!canSegment}
+            aria-pressed={!!region.region.length}
+            title={segmentHint}
+            onClick={() => {
+              if (!region.region.length) showSlices()
+              region.segment()
+            }}
+          >
+            <ScanLine />
+            分割
+          </button>
+          <button
+            disabled={!quad || !vr || vr.signal.aborted}
+            aria-pressed={cut}
+            title={quad ? 'VR 剖切 · 跟随冠状面位置和方向' : '请切到 MPR + VR 使用剖切'}
+            onClick={() => {
+              region.dismiss()
+              if (solo && solo !== 'vr') ui.toggle(solo)
+              setCut(!cut)
+            }}
+          >
+            <Slice />
+            剖切
+          </button>
+        </div>
       </Toolbar>
       <input
         ref={input}
@@ -323,6 +370,9 @@ export function App() {
         }}
       />
       <main>
+        {canSegment && (
+          <RegionNotice region={region} demo={!!current?.demo} settings={ui.revealRegion} />
+        )}
         {left && (
           <Library
             groups={groups}
@@ -341,12 +391,18 @@ export function App() {
           data-solo={solo}
           data-tool={tool}
           onPointerDownCapture={(event) => {
+            if (region.feedback) region.dismiss()
             const id = (event.target as HTMLElement).closest('.pane')?.id
             if (id) ui.setActive(id)
           }}
           onDoubleClick={(event) => {
-            if (flat || tool === '测量') return
             const id = (event.target as HTMLElement).closest('.pane')?.id
+            if (
+              flat ||
+              (tool === '测量' && id !== 'vr') ||
+              (event.target as HTMLElement).closest('button')
+            )
+              return
             if (id) ui.toggle(id)
           }}
         >
@@ -394,6 +450,13 @@ export function App() {
                     {scene && probe && !(id === 'coronal' && projection !== 'MPR') && (
                       <Mask scene={scene} probe={probe} plane={id} points={region.region} />
                     )}
+                    {id === 'coronal' &&
+                      projection !== 'MPR' &&
+                      (tool === '测量' || region.region.length > 0) && (
+                        <button className="restore-slice" onClick={() => setProjection('MPR')}>
+                          {tool === '测量' ? '切回薄层测量' : '切回薄层看分割'}
+                        </button>
+                      )}
                     {ruler.paint(id)}
                   </>
                 )}
@@ -403,7 +466,7 @@ export function App() {
                   <div ref={vrEl} className="canvas" />
                   <ZoomPane id="vr" solo={solo} toggle={ui.toggle} />
                   <div className="caption">体绘制　VR</div>
-                  <div className="detail">左键旋转　右键缩放</div>
+                  <div className="detail">{cut ? '剖切跟随 COR　' : ''}左键旋转　右键缩放</div>
                 </div>
               )}
             </>
@@ -439,12 +502,12 @@ export function App() {
               <ProbePanel
                 probe={probe}
                 active={ui.active}
-                enable={tool === '定位' ? undefined : () => choose('定位')}
+                enable={tool === '定位' ? undefined : () => selectMouse('定位')}
                 restore={scene.standardPlanes}
                 marker={current?.demo ? () => scene.locate([-45, -12, 24]) : undefined}
               />
             )}
-            {current?.demo && scene && (
+            {scene && (
               <section id="region">
                 <h2>
                   区域生长 <small>六邻域</small>
@@ -453,8 +516,8 @@ export function App() {
                   label="阈值"
                   value={region.threshold}
                   onChange={region.change}
-                  min={0}
-                  max={1600}
+                  min={current?.demo ? 0 : -1024}
+                  max={current?.demo ? 1600 : 3071}
                 />
                 <small>
                   选中 <strong id="count">{region.region.length}</strong> 个体素
@@ -514,7 +577,9 @@ export function App() {
               (!current
                 ? '已关闭'
                 : (flat ? session : scene)
-                  ? '已就绪'
+                  ? quad && !vr
+                    ? '正在加载 VR…'
+                    : '已就绪'
                   : flat
                     ? '解码中…'
                     : progress)}

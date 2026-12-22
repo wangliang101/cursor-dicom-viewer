@@ -29,6 +29,7 @@ export function attachMPR(
   }
   const group = ToolGroupManager.createToolGroup(crypto.randomUUID())!
   let primary = ''
+  let binding = 0
   let drag: { from: Point; pending?: Point } | undefined
   const onCenter = (e: Event) => {
     const detail = (e as CustomEvent).detail
@@ -85,9 +86,11 @@ export function attachMPR(
     // 只拦截对应的迟到事件，所有线、圆柄、拖动仍交给 CrosshairsTool。
     let down: MouseEvent | undefined, previous: Point | undefined
     const handled = new WeakSet<MouseEvent>()
+    const pressed = new WeakMap<MouseEvent, number>()
     el.addEventListener(
       'mousedown',
       (e) => {
+        pressed.set(e, binding)
         drag = undefined
         down = primary === cross && e.button === 0 ? e : undefined
         if (down && e.detail === 1) previous = [...cursor.toolCenter]
@@ -98,7 +101,8 @@ export function attachMPR(
       T.Events.MOUSE_DOWN,
       (e) => {
         const original = (e as CustomEvent).detail.event
-        if (handled.has(original)) {
+        // 等待双击期间如果切换了工具，旧按下不能落到新绑定上。
+        if (handled.has(original) || pressed.get(original) !== binding) {
           e.preventDefault()
           e.stopImmediatePropagation()
         }
@@ -174,6 +178,8 @@ export function attachMPR(
             ? ZoomTool.toolName
             : ''
     if (next === primary) return
+    binding++
+    drag = undefined
     if (primary === cross) group.setToolEnabled(cross)
     else if (primary) group.setToolDisabled(primary)
     if (next) group.setToolActive(next, { bindings: [{ mouseButton: T.MouseBindings.Primary }] })

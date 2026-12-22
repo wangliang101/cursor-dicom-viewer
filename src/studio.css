@@ -210,9 +210,110 @@ aside {
 #inspector #region {
   order: 5;
 }
-#inspector #region:has(#mm3),
-#inspector #region:has(.reason) {
-  order: 0;
+#region .reason {
+  margin: 6px 0 0;
+}
+#tool-notice {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid #30645f;
+  border-radius: 9px;
+  background: #10262b;
+  color: #82f5d9;
+  box-shadow: 0 8px 32px #0007;
+  max-width: calc(100% - 24px);
+  pointer-events: none;
+  font-size: 13px;
+}
+#tool-notice[data-error='true'] {
+  display: block;
+  pointer-events: auto;
+  background: #14202c;
+  border-color: #415264;
+  color: #f0f6fa;
+  width: 267px;
+  padding: 12px 14px 14px;
+}
+@media (min-width: 881px) {
+  main:has(#inspector) #tool-notice {
+    width: 232px;
+    right: 8px;
+    font-size: 12px;
+  }
+  main:has(#inspector) #tool-notice .notice-actions button {
+    padding: 6px;
+    font-size: 11px;
+  }
+}
+#tool-notice button {
+  pointer-events: auto;
+  font-size: 12px;
+  padding: 6px 9px;
+}
+.notice-head,
+.notice-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.notice-head {
+  font-weight: 600;
+}
+.notice-head > svg {
+  color: #ffc573;
+}
+#tool-notice .notice-head button {
+  margin-left: auto;
+  padding: 4px;
+  color: #c0d3de;
+}
+#tool-notice p {
+  color: #c0d2e0;
+  line-height: 1.6;
+  margin: 6px 0 12px;
+}
+.notice-actions button {
+  background: #1e3041;
+  border-color: #3c5065;
+  flex: auto;
+}
+.notice-actions .example {
+  background: #134039;
+  border-color: #2a766a;
+  color: #76efd6;
+}
+.notice-actions button:hover:not(:disabled) {
+  filter: brightness(1.25);
+}
+.pane .restore-slice {
+  position: absolute;
+  bottom: 9px;
+  left: 8px;
+  color: #97f3dc;
+  background: #0f292bf2;
+  border-color: #2b5f5a;
+  font-size: 11px;
+  padding: 5px 8px;
+}
+nav .effects button[aria-pressed='true'] {
+  background: #192d43;
+  border-color: #3c6188;
+  color: #97c9ff;
+}
+nav .effects button[aria-pressed='true']:after {
+  left: auto;
+  top: 5px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
 }
 #inspector input[type='range'] {
   appearance: none;
@@ -486,6 +587,15 @@ footer #status {
   }
   nav button {
     min-width: 43px;
+  }
+}
+/* 在抽屉布局的断点以上，给最右侧的分割、剖切留出完整按钮宽度。 */
+@media (min-width: 881px) and (max-width: 1000px) {
+  .brand span {
+    display: none;
+  }
+  header {
+    padding: 0 10px;
   }
 }
 @media (max-width: 880px) {
