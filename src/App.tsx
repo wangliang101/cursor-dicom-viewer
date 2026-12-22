@@ -203,9 +203,12 @@ export function App() {
     if (vr && !vr.signal.aborted) vr.reset()
   }
   function layout(next: Layout) {
-    if (mode === next) return
+    if (mode === next) {
+      if (solo) ui.toggle(solo)
+      return
+    }
     ui.setSolo('')
-    ui.setActive('axial')
+    if (flat || next === '2D' || ui.active === 'vr') ui.setActive('axial')
     if (next !== '2D' && !current?.step) {
       setError(current?.reason || '请先选择规则序列')
       return
@@ -435,6 +438,8 @@ export function App() {
             {probe && scene && (
               <ProbePanel
                 probe={probe}
+                active={ui.active}
+                enable={tool === '定位' ? undefined : () => choose('定位')}
                 restore={scene.standardPlanes}
                 marker={current?.demo ? () => scene.locate([-45, -12, 24]) : undefined}
               />

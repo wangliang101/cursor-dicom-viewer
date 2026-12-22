@@ -29,9 +29,19 @@ export function attachMPR(
   }
   const group = ToolGroupManager.createToolGroup(crypto.randomUUID())!
   let primary = ''
+  let drag: { from: Point; pending?: Point } | undefined
   const onCenter = (e: Event) => {
     const detail = (e as CustomEvent).detail
-    if (detail.toolGroupId === group.id) report([...detail.toolCenter] as Point)
+    if (detail.toolGroupId !== group.id) return
+    const next = [...detail.toolCenter] as Point
+    // 参考线只能沿一个法向移动。检查工具实际算出的交点，而非鼠标位置。
+    if (drag && !valid(next) && valid(drag.from)) {
+      const { from } = drag
+      drag.pending = next.map((n, i) => n - from[i]) as Point
+      cursor.setToolCenter(from, true)
+      return
+    }
+    report(next)
   }
   signal.addEventListener(
     'abort',
@@ -78,6 +88,7 @@ export function attachMPR(
     el.addEventListener(
       'mousedown',
       (e) => {
+        drag = undefined
         down = primary === cross && e.button === 0 ? e : undefined
         if (down && e.detail === 1) previous = [...cursor.toolCenter]
       },
@@ -95,6 +106,40 @@ export function attachMPR(
       },
       { capture: true, ...options },
     )
+    // 圆柄和参考线已在 MOUSE_DOWN 中优先命中，只有空白处会触发新定位。
+    el.addEventListener(
+      T.Events.MOUSE_DOWN_ACTIVATE,
+      (e) => {
+        const { mouseButton, currentPoints } = (e as CustomEvent).detail
+        if (
+          primary === cross &&
+          mouseButton === T.MouseBindings.Primary &&
+          !valid(currentPoints.world)
+        ) {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+        }
+      },
+      { capture: true, ...options },
+    )
+    el.addEventListener(
+      T.Events.MOUSE_DRAG,
+      (e) => {
+        const { mouseButton, deltaPoints } = (e as CustomEvent).detail
+        if (primary !== cross || mouseButton !== T.MouseBindings.Primary) return
+        // 原生工具按相邻指针事件计算增量。加回被拒绝的位移，拖回时才不会偏离指针。
+        if (drag?.pending) {
+          deltaPoints.world = drag.pending.map((n, i) => n + deltaPoints.world[i])
+        }
+        drag = { from: [...cursor.toolCenter] }
+      },
+      { capture: true, ...options },
+    )
+    const endDrag = () => {
+      drag = undefined
+    }
+    el.addEventListener(T.Events.MOUSE_UP, endDrag, options)
+    el.addEventListener(T.Events.MOUSE_CLICK, endDrag, options)
     el.addEventListener(
       'click',
       (e) => {

@@ -2,7 +2,7 @@
 
 [课程目录](README.md) · [回归说明](TESTING.md) · [原项目 80c4799](https://github.com/wangliang101/cursor-dicom-viewer/tree/80c4799591971b20b4bf457e8d05b5d4478d710b)
 
-![工作台的实际渲染画面](chapters/images/22.png)
+![工作台的实际渲染画面](chapters/images/23.png)
 
 ## 先试一个能算出答案的例子
 
@@ -59,6 +59,8 @@ flowchart TD
 - `TrackballRotateTool` 和 `ZoomTool` 独立服务第四窗。通过公开接口选择原生固定交互步长或动态帧预算。只用 `?vr=adaptive` 切换预算，静止后都恢复原始画质。
 - 应用负责工具模式、单击和双击衔接、角度显示、体外保护、联动剖切和精确的验收读数。第 7 章的二维交互与三窗调窗保留课程中的映射。此版本的 `WindowLevelTool` 会请求同一体的其他视口重画，所以三窗调窗只更新切面，把独立的 VR 传递函数留给第四窗。第 15 至 17 章中的世界坐标标尺和六邻域算法仍用于教学。
 - 切面倾斜后，三窗共享同一份 Cornerstone Labelmap。标签随相机渲染。厚层投影暂停该窗的标签与标尺。角度是该面与初始法向的夹角，不是欧拉角输入框。
+
+第 23 章针对 `@cornerstonejs/tools` 5.29.8 使用两处构建期[兼容处理](scripts/cornerstone-compat.mjs)。在原生鼠标监听器里先结束另一视口尚待判定的点击，在 CrosshairsTool 中保留每次手势的完整转角。开发预构建和生产构建使用同一规则，安装目录和锁文件保持不变。应用仍然通过工具组操作切面。换窗只改变当前窗提示，拖动圆柄才会旋转另外两面。详见[故障复现与验收](chapters/23.md)。
 
 ## 从原工程迁移
 
