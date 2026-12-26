@@ -67,6 +67,15 @@ export function useRegion(scene: Scene | undefined, demo: boolean, probe?: Probe
       setFeedback({ failedAt, message: (e as Error).message })
     }
   }
+  function replace(points: Point[]) {
+    if (!scene || scene.signal.aborted) throw Error('当前影像已关闭')
+    if (points.length > 20000) throw Error('超过 20,000 个体素的练习上限')
+    const bytes = scene.volume.dimensions.reduce((size, n) => size * n, 1)
+    if (points.length && !region.length && !cache.isCacheable(bytes))
+      throw Error('标签体缓存不足，请使用更小的序列')
+    dismiss()
+    setRegion(points)
+  }
   function segment() {
     if (region.length) {
       setRegion([])
@@ -85,5 +94,5 @@ export function useRegion(scene: Scene | undefined, demo: boolean, probe?: Probe
     setThreshold(n)
   }
   const reason = feedback?.failedAt ? feedback.message : ''
-  return { region, segment, reason, feedback, example, dismiss, threshold, change }
+  return { region, replace, segment, reason, feedback, example, dismiss, threshold, change }
 }

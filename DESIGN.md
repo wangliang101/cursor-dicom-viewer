@@ -88,16 +88,16 @@ npm outdated --json
 node -p "require('./node_modules/@cornerstonejs/tools/package.json').peerDependencies"
 ```
 
-旧版 WADO 加载器、独立流式 volume loader 和多套解析链已从直接依赖移除。体数据使用 core 的 volumeLoader，文件读取使用同版 dicom-image-loader 和 dicom-parser。图标用 Lucide，布局与视觉样式用 CSS。当前是单页、本地文件和单应用状态，全局 Store、路由、HTTP 客户端与组件库不再是直接依赖。类型检查、格式化、Node 测试与浏览器回归分别运行，旧版 ESLint 脚本没有沿用。
+旧版 WADO 加载器、独立流式 volume loader 和多套解析链已从直接依赖移除。体数据使用 core 的 volumeLoader，文件读取使用同版 dicom-image-loader 和 dicom-parser。图标用 Lucide，布局与视觉样式用 CSS。当前采用单页和单应用状态，全局 Store、路由、HTTP 客户端与组件库不再是直接依赖。类型检查、格式化、Node 测试与浏览器回归分别运行，旧版 ESLint 脚本没有沿用。
 
 [构建配置](vite.config.ts) 保留解码器所需的 Worker、WASM 和 CommonJS 预处理设置。首次构建可能有传递依赖弃用、WASM 包内 Node 模块外部化及大分块提示。升级时要重新跑解码、切片和三维浏览器用例。
 
 ## 可用范围
 
 - 使用本机有权使用的脱敏数据。演示体模全部由程序生成。页面不会把所选文件上传到服务端。界面会显示本地序列描述，分享截图前仍需检查。
-- 输入限可解码的经典单帧、单通道、16 位 MONOCHROME2 CT。单批最多 512 张、总计 256 MiB，单文件上限 16 MiB。小端未压缩格式支持缩略图。其余格式的解码能力取决于加载器，本季自动验收使用合成的未压缩文件。
+- CT 输入限可解码的经典单帧、单通道、16 位 MONOCHROME2 CT。单批最多 512 张、总计 256 MiB，单文件上限 16 MiB。小端未压缩格式支持缩略图。其余格式的解码能力取决于加载器，本季自动验收使用合成的未压缩文件。
 - 建体至少 3 张，最多 64 Mi 体素。重复层位、间距不规则、定位片、方向或参考系不一致等情形只允许二维浏览或提示失败。没有对缺层和倾斜做猜测性修补。
-- 本项目供教学。未做临床验证，未接入 PACS、DICOMweb、多帧增强 CT 或 DICOM SEG 写回。分割、测量和显示结果不可用于诊疗。
+- 本项目供教学。未做临床验证，不支持多帧增强 CT 或向远程系统写回。分割、测量和显示结果不可用于诊疗。
 
 ## 文件、文件夹与压缩包
 
@@ -110,3 +110,7 @@ node -p "require('./node_modules/@cornerstonejs/tools/package.json').peerDepende
 [统计面板](src/RegionAnalysis.tsx)在分割有效时从体数据取一次模态值，按掩膜和场景缓存。仅在各层明确标注 HU 时显示该单位。CSV 按总体标准差和直方图输出，体积保留七位有效数字。换序列或清空掩膜时取消未完成的导出。
 
 [STL 生成器](src/surface.ts)按需加载 vtk.js，网格只取离散掩膜的外露面。用体数据原点、间距和方向转换到 LPS 毫米坐标。顶点保留体素台阶，棱角接触可能形成非流形边界。文件本身不记录单位、方向说明或 DICOM 引用。详见[第 26 章](chapters/26.md)。
+
+## DICOM SEG
+
+[分割交换](src/seg.ts)在 Worker 中按源 CT 的检查、参考系、序列、实例与逐帧几何验证 SEG。仅限原网格单段 1 位 BINARY、未压缩显式 VR 小端，文件至多 16 MiB。只从已知无损 CT 写出教学分割。文件包含可关联的 UID，导出前确认使用范围。详见[第 27 章](chapters/27.md)。

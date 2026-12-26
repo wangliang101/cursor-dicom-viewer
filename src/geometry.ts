@@ -18,6 +18,7 @@ export type Slice = {
   phase: string
   rescaleType: string
   pixelType: string
+  losslessForSeg: boolean
 }
 
 // 只展示应用定义的提示，不把解析器的原始异常、路径或个人标签拼进错误信息。
@@ -92,6 +93,13 @@ export async function header(file: File): Promise<Slice> {
   return {
     file,
     description: seriesDescription(ds),
+    // 不把经历过有损压缩的来源误标为无损。仅导出已知的无损来源。
+    losslessForSeg:
+      ['', '00'].includes(str('00282110')) &&
+      !str('00282112') &&
+      !str('00282114') &&
+      (native.includes(str('00020010')) ||
+        /^1\.2\.840\.10008\.1\.2\.(5|4\.(57|70|80|90|201))$/.test(str('00020010'))),
     rescaleType: str('00281054'),
     localizer: /LOCALIZER|SCOUT/i.test(str('00080008')),
     phase: str('00200100'),

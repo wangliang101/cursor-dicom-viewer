@@ -1,6 +1,6 @@
 # Dicom Studio · 怎样复验一章与整季
 
-[回到目录](README.md) · [交互和架构](DESIGN.md) · [第 26 章](chapters/26.md)
+[回到目录](README.md) · [交互和架构](DESIGN.md) · [第 27 章](chapters/27.md)
 
 ## 第一次运行
 
@@ -16,10 +16,10 @@ npm run verify
 | --- | --- |
 | `npm test` | 当前版本已有的 Node 测试。没有图形环境时可先运行 |
 | `npm run verify -- 08` | 对当前检出版本执行类型检查、构建及 08 的配套检查。章号用两位 |
-| `npm run verify` | 当前版本按编号执行全部用例，每章独立的浏览器上下文。第 26 章版本有 26 组浏览器场景 |
+| `npm run verify` | 当前版本按编号执行全部用例，每章独立的浏览器上下文。第 27 章版本有 27 组浏览器场景 |
 | `npm run build` 再 `npm run browser -- 20` | 单独检查已构建产物。用于复查基准图 |
 | `npm run history -- 8 10` | 独立检出主线第 08 至 10 章，分别安装依赖并累计复验 |
-| `npm run history` | 按顺序检出主线的 26 个章节提交，完整执行 1 + 2 + … + 26 = 351 组浏览器场景，还会运行每个版本当时的 Node 用例 |
+| `npm run history` | 按顺序检出主线的 27 个章节提交，完整执行 1 + 2 + … + 27 = 378 组浏览器场景，还会运行每个版本当时的 Node 用例 |
 
 `history` 需要完整的 Git 历史。从第 20 章或后续章节执行，脚本沿当前检出版本的第一父链，从根提交开始按章号复验。原始标签仍指向旧课程，脚本不会读取它们。源码 ZIP 和浅克隆无法提供完整父链。
 
@@ -118,3 +118,7 @@ PERF_LARGE=1 PERF_ADAPTIVE=1 PERF_ONLY=VR PERF_NAME=vr-budget npm run perf
 第 09 章在缩放和调整窗口大小后，直接从三张画布测量标记球的亮像素中心。第 20 章在四窗和三窗各复验一次，并检查方向标记。`artifacts/marker.json` 保存方向和误差，`quad-marker.png` 与 `mpr-marker.png` 供人工复核。任一切面球心误差大于 1 个 CSS 像素都会失败。诊断计数浮层在截取画布时隐藏，资源释放仍由第 19 章单独断言。
 
 GitHub Pages 从 `gh-pages` 分支根目录发布。用已验收主线提交的 `dist/` 产物和 `.nojekyll` 更新该分支，保留已有发布历史。`main` 的 CI 与 Pages 发布是两个独立流程。发布后应在[项目子路径](https://wangliang101.github.io/cursor-dicom-viewer/)复查四窗、旋转、剖切和[二维入口](https://wangliang101.github.io/cursor-dicom-viewer/?layout=2d)。仅使用合成体模，发布目录不包含样片、测试轨迹或本地文件。
+
+## DICOM SEG
+
+运行 `npm run verify -- 27`。[浏览器场景](tests/browser/27.mjs)与[第 27 章](chapters/27.md)配合练习。导出、清除再导入标记球，11 帧还原 739 个体素。错参考系必须中止，原选区仍可定位。额外核对倒序帧的步骤见讲义。

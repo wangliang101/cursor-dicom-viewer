@@ -21,6 +21,7 @@ import { transfer, defaultTF } from './transfer.ts'
 import { projectSlab, type Projection } from './projection.ts'
 import { useRuler } from './Ruler.tsx'
 import { useRegion } from './useRegion.ts'
+import { SegIO } from './SegIO.tsx'
 import { RegionAnalysis } from './RegionAnalysis.tsx'
 import { RegionNotice } from './RegionNotice.tsx'
 import { Slice, Ruler, Undo2, ScanLine } from 'lucide-react'
@@ -535,6 +536,13 @@ export function App() {
                     />
                   </>
                 )}
+                <SegIO
+                  scene={scene}
+                  rows={rows}
+                  points={region.region}
+                  replace={region.replace}
+                  showSlices={showSlices}
+                />
                 {region.reason && <p className="reason">{region.reason}</p>}
               </section>
             )}
