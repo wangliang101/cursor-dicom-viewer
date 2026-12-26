@@ -3,6 +3,7 @@ import { CT_STORAGE } from './phantom.ts'
 
 export type Slice = {
   file: File
+  nifti?: { pixels: Float32Array; register: () => { id: string; dispose: () => void } }
   study: string
   series: string
   frame: string

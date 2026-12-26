@@ -48,6 +48,7 @@ export function Slider({
   min,
   max,
   unit = '',
+  continuous = false,
 }: {
   label: string
   value: number
@@ -55,6 +56,7 @@ export function Slider({
   min: number
   max: number
   unit?: string
+  continuous?: boolean
 }) {
   return (
     <div className="slider">
@@ -64,6 +66,7 @@ export function Slider({
           aria-label={label}
           key={value}
           type="number"
+          step={continuous ? 'any' : 1}
           min={min}
           max={max}
           defaultValue={value}
@@ -72,7 +75,8 @@ export function Slider({
           }}
           onBlur={(e) => {
             const n = e.target.valueAsNumber
-            if (Number.isFinite(n)) onChange(Math.round(Math.max(min, Math.min(max, n))))
+            if (Number.isFinite(n))
+              onChange(Math.max(min, Math.min(max, continuous ? n : Math.round(n))))
             else e.target.value = String(value)
           }}
         />
@@ -80,6 +84,7 @@ export function Slider({
       </label>
       <input
         type="range"
+        step={continuous ? 'any' : 1}
         style={{ '--percent': ((value - min) * 100) / (max - min) + '%' } as React.CSSProperties}
         aria-label={label + '滑块'}
         value={value}
@@ -92,10 +97,12 @@ export function Slider({
 }
 export function WindowControls({
   linked,
+  scalar,
   value,
   onChange,
 }: {
   linked: boolean
+  scalar?: WindowLevel
   value: WindowLevel
   onChange: (w: WindowLevel) => void
 }) {
@@ -104,35 +111,41 @@ export function WindowControls({
       <h2>窗宽 / 窗位 {linked && <small>三面同步</small>}</h2>
       <Slider
         label="窗宽"
-        min={1}
-        max={8192}
+        continuous={!!scalar}
+        min={scalar ? scalar.width / 1024 : 1}
+        max={scalar ? 2 * scalar.width : 8192}
         value={value.width}
         onChange={(width) => onChange({ ...value, width })}
       />
       <Slider
         label="窗位"
-        min={-4096}
-        max={4096}
+        continuous={!!scalar}
+        min={scalar ? scalar.center - scalar.width : -4096}
+        max={scalar ? scalar.center + scalar.width : 4096}
         value={value.center}
         onChange={(center) => onChange({ ...value, center })}
       />
-      <div className="segments">
-        {(
-          [
-            ['肺窗', 1500, -600],
-            ['软组织', 400, 40],
-            ['骨窗', 2000, 400],
-          ] as const
-        ).map(([label, width, center]) => (
-          <button
-            key={label}
-            aria-pressed={value.width === width && value.center === center}
-            onClick={() => onChange({ width, center })}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {scalar ? (
+        <button onClick={() => onChange(scalar)}>全范围</button>
+      ) : (
+        <div className="segments">
+          {(
+            [
+              ['肺窗', 1500, -600],
+              ['软组织', 400, 40],
+              ['骨窗', 2000, 400],
+            ] as const
+          ).map(([label, width, center]) => (
+            <button
+              key={label}
+              aria-pressed={value.width === width && value.center === center}
+              onClick={() => onChange({ width, center })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   )
 }

@@ -4,7 +4,12 @@ import { cubicMillimeters, defaultThreshold, grow, seedIssue } from './grow.ts'
 import type { Scene, Point, Probe } from './volume.ts'
 
 type Feedback = { message: string; failedAt?: string }
-export function useRegion(scene: Scene | undefined, demo: boolean, probe?: Probe) {
+export function useRegion(
+  scene: Scene | undefined,
+  demo: boolean,
+  probe?: Probe,
+  initialThreshold = defaultThreshold,
+) {
   const [region, setRegion] = useState<Point[]>([])
   const [feedback, setFeedback] = useState<Feedback>()
   const [threshold, setThreshold] = useState(defaultThreshold)
@@ -15,8 +20,8 @@ export function useRegion(scene: Scene | undefined, demo: boolean, probe?: Probe
   }
   useLayoutEffect(() => {
     clear()
-    setThreshold(defaultThreshold)
-  }, [scene])
+    setThreshold(initialThreshold)
+  }, [scene, initialThreshold])
   useEffect(() => {
     if (!feedback || feedback.failedAt) return
     const timer = setTimeout(dismiss, 3000)

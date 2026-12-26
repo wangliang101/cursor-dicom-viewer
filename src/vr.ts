@@ -99,7 +99,7 @@ export async function mountVR(scene: Scene, el: HTMLDivElement, signal: AbortSig
       view.resetCamera()
       view.render()
     }
-    view.setProperties({ preset: 'CT-Bone' })
+    if (scene.volume.metadata.Modality !== 'OT') view.setProperties({ preset: 'CT-Bone' })
     el.addEventListener(
       Enums.Events.CAMERA_MODIFIED,
       () => {

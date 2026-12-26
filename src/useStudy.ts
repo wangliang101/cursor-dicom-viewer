@@ -6,7 +6,10 @@ import { makeSeries, makeSlice } from './phantom.ts'
 import { preflight } from './engine.ts'
 import { Latest } from './latest.ts'
 
-export function useStudy(activate: (initial: boolean) => void, setError: (text: string) => void) {
+export function useStudy(
+  activate: (initial: boolean, nifti?: Series['nifti']) => void,
+  setError: (text: string) => void,
+) {
   const [latest] = useState(() => new Latest())
   const [groups, setGroups] = useState<Series[]>([])
   const [current, setCurrent] = useState<Series>()
@@ -19,7 +22,7 @@ export function useStudy(activate: (initial: boolean) => void, setError: (text: 
     setChecking('')
   }
   function publish(s: Series | undefined, initial = false) {
-    activate(initial)
+    activate(initial, s?.nifti)
     setCurrent(s)
     finish()
     setRevision((n) => n + 1)
@@ -43,7 +46,10 @@ export function useStudy(activate: (initial: boolean) => void, setError: (text: 
     )
   }
   async function prepare(series: Series, signal: AbortSignal) {
-    const file = series.rows[Math.min(77, series.rows.length - 1)].file
+    const file =
+      series.rows[
+        series.nifti ? Math.floor(series.rows.length / 2) : Math.min(77, series.rows.length - 1)
+      ]
     await preflight(file, signal)
     return series
   }
@@ -69,6 +75,14 @@ export function useStudy(activate: (initial: boolean) => void, setError: (text: 
         }
         const files = typeof source === 'function' ? await source(signal) : source
         signal.throwIfAborted()
+        if (!demo && files.some((file) => /\.nii(\.gz)?$/i.test(file.name))) {
+          if (files.length !== 1) throw Error('请单独打开一份 .nii 或 .nii.gz')
+          report('正在读取 NIfTI…')
+          const { openNifti } = await import('./niftiImage.ts')
+          const series = await openNifti(files[0], signal)
+          await prepare(series, signal)
+          return { groups: [series], skipped: 0, duplicate: 0, failed: 0, detail: '' }
+        }
         const list = demo ? files : await expandFiles(files, signal, report)
         const result = await catalog(list, demo, signal, report)
         const s = result.groups[0]

@@ -54,7 +54,7 @@ export async function openVolume(
   if (!series.step || getShouldUseCPURendering()) throw Error('重建需要规则序列和 WebGL 2')
   const key = crypto.randomUUID(),
     volumeId = 'local:' + key
-  const ids = series.rows.map((s) => register(s.file))
+  const ids = series.rows.map(register)
   const events = new AbortController()
   let renderer: RenderingEngine | undefined
   let observer: ResizeObserver | undefined

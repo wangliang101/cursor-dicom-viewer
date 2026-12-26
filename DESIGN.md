@@ -118,3 +118,7 @@ node -p "require('./node_modules/@cornerstonejs/tools/package.json').peerDepende
 ## 交互式编辑
 
 [局部 GrowCut](src/editing.ts)在最多 41³ 个体素中传播强度，由 Worker 计算。正交薄层的笔画松手后提交，最多保存 10 次撤销，更新同一标签体的变化层。详见[第 28 章](chapters/28.md)。
+
+## 本地 NIfTI
+
+[单文件 NIfTI-1](src/nifti.ts)读取有物理空间定义的三维标量体，支持 8/16 位整数和 Float32，最多 33,554,432 个体素。核对仿射方向、单位与缩放后按 LPS 显示。此路径没有原 CT 的实例引用，关闭 SEG 交换。详见[第 29 章](chapters/29.md)。

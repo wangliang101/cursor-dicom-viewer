@@ -33,9 +33,17 @@ export const colors = {
     [3071, 1, 1, 1],
   ],
 }
-export function transfer(state: TransferState): Types.ViewportPreset {
-  const palette = colors[state.palette as keyof typeof colors].flat()
-  const opacity = nodes(state).flat()
+export function transfer(
+  state: TransferState,
+  scalar?: import('./window.ts').WindowLevel,
+): Types.ViewportPreset {
+  // 标量体按全局范围映射控制点，避免将 CT 阈值当作 NIfTI 的强度单位。
+  const scale = ([x, ...y]: number[]) => [
+    scalar ? scalar.center + scalar.width * ((x + 1024) / 4095 - 0.5) : x,
+    ...y,
+  ]
+  const palette = colors[state.palette as keyof typeof colors].flatMap(scale)
+  const opacity = nodes(state).flatMap(scale)
   return {
     name: 'Studio',
     shade: '1',

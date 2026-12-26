@@ -2,10 +2,12 @@ import type { StackViewport, VolumeViewport } from '@cornerstonejs/core'
 import { range, dragWindow, type WindowLevel } from './window.ts'
 export type MouseTool = '调窗' | '缩放' | '平移' | '定位' | '测量' | '画笔' | '橡皮' | '背景点'
 export type PlaneView = StackViewport | VolumeViewport
-export function setWindow(views: PlaneView[], value: WindowLevel) {
-  const { lower, upper } = range(value)
+export function setWindow(views: PlaneView[], value: WindowLevel, scalar = false) {
+  const { lower, upper } = scalar
+    ? { lower: value.center - value.width / 2, upper: value.center + value.width / 2 }
+    : range(value)
   for (const v of views) {
-    v.setProperties({ voiRange: { lower, upper: Math.max(upper, lower + 0.001) } })
+    v.setProperties({ voiRange: { lower, upper: scalar ? upper : Math.max(upper, lower + 0.001) } })
     v.render()
   }
 }
@@ -15,6 +17,7 @@ export function bindNavigation(
   initial: () => WindowLevel,
   update: (w: WindowLevel) => void,
   project: () => void,
+  base?: WindowLevel,
 ) {
   const controller = new AbortController()
   const { signal } = controller
@@ -45,7 +48,13 @@ export function bindNavigation(
       const dx = e.clientX - drag.x,
         dy = e.clientY - drag.y
       if (tool === '调窗') {
-        update(dragWindow(drag.window, dx, dy))
+        if (base) {
+          const { width: w, center: c } = base
+          update({
+            width: Math.max(w / 1024, Math.min(2 * w, drag.window.width + (dx * w) / 200)),
+            center: Math.max(c - w, Math.min(c + w, drag.window.center - (dy * w) / 200)),
+          })
+        } else update(dragWindow(drag.window, dx, dy))
         return
       }
       if (tool === '平移') view.setPan([drag.pan[0] + dx, drag.pan[1] + dy])

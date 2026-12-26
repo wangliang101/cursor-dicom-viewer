@@ -52,6 +52,7 @@ export function App() {
     cancelRead,
     revision,
   } = useStudy(activate, setError)
+  const scalar = current?.nifti?.window
   const rows = current?.rows ?? EMPTY
   const [mode, setMode] = useState<Layout>('2D')
   const [probe, setProbe] = useState<Probe>()
@@ -62,9 +63,9 @@ export function App() {
   const [tf, setTF] = useState(defaultTF)
   useEffect(() => {
     if (!vr || vr.signal.aborted) return
-    utilities.applyPreset(vr.actor, transfer(tf))
+    utilities.applyPreset(vr.actor, transfer(tf, scalar))
     vr.view.render()
-  }, [vr, tf])
+  }, [vr, tf, scalar])
   const [projection, setProjection] = useState<Projection>('MPR')
   const [thickness, setThickness] = useState(32)
   useEffect(() => {
@@ -100,7 +101,7 @@ export function App() {
   }, [quad, scene])
   const flat = mode === '2D'
   const saved = useRef<{ world: Probe['world']; index: number; fromStack?: boolean }>(undefined)
-  function activate(initial: boolean) {
+  function activate(initial: boolean, nifti?: Series['nifti']) {
     ui.close()
     ui.setSolo('')
     ui.setActive('axial')
@@ -117,7 +118,7 @@ export function App() {
     setThickness(32)
     setTF(defaultTF)
     setCut(false)
-    update(standard)
+    update(nifti?.window ?? standard)
     if (initial && !ui.mobile && new URLSearchParams(location.search).get('layout') !== '2d') {
       setMode('MPR + VR')
       choose('定位')
@@ -134,8 +135,9 @@ export function App() {
     setSession(undefined)
     openStack(
       stack.current!,
-      rows.map((s) => s.file),
-      saved.current?.index ?? Math.min(rows.length - 1, 77),
+      rows,
+      saved.current?.index ??
+        (scalar ? Math.floor(rows.length / 2) : Math.min(rows.length - 1, 77)),
       (i) => {
         if (!abort.signal.aborted) setIndex(i)
       },
@@ -189,7 +191,7 @@ export function App() {
     return scene && !scene.signal.aborted ? scene.views : []
   }
   useEffect(() => {
-    setWindow(views(), voi)
+    setWindow(views(), voi, !!scalar)
   }, [session, scene, voi, index])
   useLayoutEffect(() => {
     if (!flat && scene && !scene.signal.aborted) scene.selectTool(tool)
@@ -201,6 +203,7 @@ export function App() {
         () => last.current,
         update,
         () => scene?.project(),
+        scalar,
       ),
     )
     return () => remove.forEach((f) => f())
@@ -212,7 +215,7 @@ export function App() {
     setThickness(32)
     setCut(false)
     setTF(defaultTF)
-    update(standard)
+    update(scalar ?? standard)
     views().forEach((v) => {
       v.resetCamera()
       v.render()
@@ -286,7 +289,12 @@ export function App() {
     return () => window.removeEventListener('keydown', key, true)
   })
   const row = rows[index]
-  const region = useRegion(scene, current?.demo === true, probe)
+  const region = useRegion(
+    scene,
+    current?.demo === true,
+    probe,
+    scalar ? scalar.center + scalar.width * 0.3 : undefined,
+  )
   const ready = views().length > 0
   const canSegment = !flat && ready && !!probe
   const segmentHint = !canSegment
@@ -425,7 +433,7 @@ export function App() {
                 <>
                   <strong>尚未载入影像</strong>
                   <button onClick={() => load()}>载入体模</button>
-                  <button onClick={() => importer.current?.showModal()}>选择本地 CT</button>
+                  <button onClick={() => importer.current?.showModal()}>选择本地影像</button>
                 </>
               )}
             </div>
@@ -434,11 +442,10 @@ export function App() {
               <div ref={stack} className="canvas" />
               {ruler.paint('stack')}
               {current?.step && <Compass view={session?.view} />}
-              <div className="caption">CT　原始切片</div>
+              <div className="caption">{scalar ? 'NIfTI' : 'CT'}　原始切片</div>
               <div className="detail">
                 <span id="position">
-                  第 {index + 1} / {rows.length} 张　实例号 {row?.instance}　Δ {delta(rows, index)}{' '}
-                  mm
+                  {`第 ${index + 1} / ${rows.length} 张　${scalar ? '原始 k' : '实例号'} ${row?.instance}　Δ ${delta(rows, index)} mm`}
                 </span>
                 <input
                   aria-label="切片"
@@ -532,8 +539,9 @@ export function App() {
                   label="阈值"
                   value={region.threshold}
                   onChange={region.change}
-                  min={current?.demo ? 0 : -1024}
-                  max={current?.demo ? 1600 : 3071}
+                  continuous={!!scalar}
+                  min={scalar ? scalar.center - scalar.width / 2 : current?.demo ? 0 : -1024}
+                  max={scalar ? scalar.center + scalar.width / 2 : current?.demo ? 1600 : 3071}
                 />
                 <small>
                   选中 <strong id="count">{region.region.length}</strong> 个体素
@@ -548,13 +556,15 @@ export function App() {
                     />
                   </>
                 )}
-                <SegIO
-                  scene={scene}
-                  rows={rows}
-                  points={region.region}
-                  replace={region.replace}
-                  showSlices={showSlices}
-                />
+                {!current?.nifti && (
+                  <SegIO
+                    scene={scene}
+                    rows={rows}
+                    points={region.region}
+                    replace={region.replace}
+                    showSlices={showSlices}
+                  />
+                )}
                 {editor.panel}
                 {region.reason && <p className="reason">{region.reason}</p>}
               </section>
@@ -587,16 +597,39 @@ export function App() {
                 )}
               </section>
             )}
-            {quad && vr && <TransferPanel value={tf} onChange={setTF} />}
+            {quad &&
+              vr &&
+              (scalar ? (
+                <section>
+                  <h2>体绘制 · 相对强度</h2>
+                  <Slider
+                    label="不透明度起点"
+                    min={1}
+                    max={92}
+                    unit="%"
+                    value={Math.round(((tf.threshold + 1024) * 100) / 4095)}
+                    onChange={(n) => setTF({ ...tf, threshold: (n * 4095) / 100 - 1024 })}
+                  />
+                </section>
+              ) : (
+                <TransferPanel value={tf} onChange={setTF} />
+              ))}
             <div className="window">
-              <WindowControls value={voi} onChange={update} linked={!flat} />
+              <WindowControls scalar={scalar} value={voi} onChange={update} linked={!flat} />
             </div>
           </aside>
         )}
       </main>
       <footer>
         <strong>
-          {!current ? 'DICOM Studio' : current.demo ? '合成体模' : '本地 CT'}　·　仅供教学
+          {!current
+            ? 'DICOM Studio'
+            : current.demo
+              ? '合成体模'
+              : scalar
+                ? '本地 NIfTI'
+                : '本地 CT'}
+          　·　仅供教学
         </strong>
         <span className="hint">
           {flat ? '滚轮翻片' : '滚轮翻片　/　双击放大'}　·　左键{tool}

@@ -83,10 +83,16 @@ export function Importer({
     else el.removeAttribute('webkitdirectory')
     el.click()
   }
-  async function sample() {
+  async function sample(nifti = false) {
     setPacking(true)
     setSampleError(false)
     try {
+      if (nifti) {
+        const { sampleNifti } = await import('./niftiSample.ts')
+        const { blob, name } = await sampleNifti()
+        downloadFile(blob, name)
+        return
+      }
       const blob = await makeSampleZip(makeSeries())
       downloadFile(blob, 'dicom-studio-144.zip')
     } catch {
@@ -129,6 +135,7 @@ export function Importer({
             <Import size={30} aria-hidden />
             <strong>{dragging ? '松开鼠标开始导入' : '将文件、文件夹或 ZIP 拖到工作台'}</strong>
             <small>经典单帧 CT · 16 位 MONOCHROME2 · 支持无扩展名文件</small>
+            <small>NIfTI-1 三维标量 · 单独选择一份 .nii 或 .nii.gz（≤160 MiB）</small>
             <div className="import-options">
               <button className="import-files" onClick={() => pick(false)}>
                 <Files size={16} />
@@ -145,13 +152,17 @@ export function Importer({
             <div>
               仅在本机读取，请使用已脱敏的影像。
               <small>
-                最多 512 份、合计 256 MiB，单张不超过 16 MiB。ZIP 仅展开一层，解压后同样受限。
+                DICOM 最多 512 份、合计 256 MiB，单张不超过 16 MiB。ZIP 仅展开一层，解压后同样受限。
               </small>
             </div>
           </div>
-          <button className="pack-demo" onClick={sample} disabled={packing}>
+          <button className="pack-demo" onClick={() => void sample()} disabled={packing}>
             <Download size={15} />
             {packing ? '正在打包…' : '下载合成 CT 示例 · 144 张 ZIP'}
+          </button>
+          <button className="pack-demo" onClick={() => void sample(true)} disabled={packing}>
+            <Download size={15} />
+            下载 NIfTI 示例 · .nii.gz
           </button>
           {sampleError && <small role="alert">打包失败，请重试或使用序列栏中的单张样片。</small>}
         </div>

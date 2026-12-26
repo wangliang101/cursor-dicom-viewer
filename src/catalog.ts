@@ -5,6 +5,14 @@ export type Series = {
   step?: number
   reason?: string
   demo: boolean
+  nifti?: {
+    min: number
+    max: number
+    form: string
+    code: number
+    reverse: boolean
+    window: import('./window.ts').WindowLevel
+  }
 }
 export function delta(rows: Slice[], index: number) {
   if (!index || !rows[index]) return '—'
