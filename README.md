@@ -1,16 +1,18 @@
 # Dicom Studio · 从零实现 Web DICOM Viewer
 
-第 27 章 · 把分割写成 DICOM SEG，再逐层找回原 CT
+第 28 章 · 用画笔修整三维掩膜，让前景和背景在 GrowCut 中竞争
 
 [已发布的在线版](https://wangliang101.github.io/cursor-dicom-viewer/) · [二维入口](https://wangliang101.github.io/cursor-dicom-viewer/?layout=2d) · [逐章 CI](https://github.com/wangliang101/cursor-dicom-viewer/actions/workflows/verify.yml)
 
-[本章讲义](chapters/27.md) · [源码](src/) · [浏览器用例](tests/browser/27.mjs) · [依赖锁文件](package-lock.json)
+[本章讲义](chapters/28.md) · [源码](src/) · [浏览器用例](tests/browser/28.mjs) · [依赖锁文件](package-lock.json)
 
-![当前章节运行画面](chapters/images/27.png)
+![当前章节运行画面](chapters/images/28.png)
 
 桌面默认显示轴位、冠状位、矢状位和体绘制。窄屏默认打开 2D，可用顶栏切到 MPR 或 MPR + VR。点击“定位标记球”，应读到 `51 · 84 · 92` 和 `1400`。在右下角拖动可旋转 VR，打开“剖切”后滚动冠状位可移动剖面。点击“分割”应选中 739 个体素，体积为 886.8 mm³。
 
 **DICOM SEG**　分割标记球后点“导出 SEG”。清除分割，再从右栏“导入 SEG”，点击“定位选区”核对切面。[分步练习](chapters/27.md)
+
+**交互式编辑**　定位标记球，运行 GrowCut。用 2 mm 橡皮在轴位中心点一次，再撤销。[分步练习](chapters/28.md)
 
 **导入本地 CT**　点“打开”选择文件、整个文件夹或 ZIP，也可以直接拖入工作台。用“下载合成 CT 示例”取得 144 张切片，拖回后切换到 MPR + VR。导入会显示进度、重复与失败数量，取消后保留当前影像。
 
@@ -36,15 +38,15 @@ npm run dev
 在另一个终端内可独立验证。首次没有安装 Chrome 时先执行 `npx playwright install chromium`。可通过环境变量 `BROWSER_CHANNEL=chrome` 指定本机 Chrome。
 
 ```sh
-npm run verify -- 27
+npm run verify -- 28
 npm run verify
 ```
 
 第一条执行本章的类型检查、构建及配套用例。第二条还覆盖此前章节。浏览器检查会临时启动本机预览，结束后关闭。成功记录与截图在 `artifacts/`。从完整的专栏仓库单独取出本章时，按标题定位提交，进入新目录后按锁文件安装。
 
 ```sh
-git worktree add --detach ../read-27 "$(git log HEAD --first-parent -1 --format=%H --grep='^ch27 ')"
-cd ../read-27
+git worktree add --detach ../read-28 "$(git log HEAD --first-parent -1 --format=%H --grep='^ch28 ')"
+cd ../read-28
 npm ci
 ```
 
@@ -102,6 +104,7 @@ npm ci
 - [第 25 章　把一整个 CT 文件夹或 ZIP 拖进工作台](chapters/25.md)
 - [第 26 章　从分割体素算出区域统计，导出 STL 并验算体积](chapters/26.md)
 - [第 27 章　把分割写成 DICOM SEG，再逐层找回原 CT](chapters/27.md)
+- [第 28 章　用画笔修整三维掩膜，让前景和背景在 GrowCut 中竞争](chapters/28.md)
 
 使用 `npm run sample` 可在 `samples/` 中生成 144 张 Part 10 教学文件。
 

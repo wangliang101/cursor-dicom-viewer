@@ -294,6 +294,7 @@ aside {
   filter: brightness(1.25);
 }
 .pane .restore-slice {
+  z-index: 2;
   position: absolute;
   bottom: 9px;
   left: 8px;

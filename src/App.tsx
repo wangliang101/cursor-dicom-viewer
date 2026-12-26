@@ -20,6 +20,8 @@ import { TransferPanel } from './TransferPanel.tsx'
 import { transfer, defaultTF } from './transfer.ts'
 import { projectSlab, type Projection } from './projection.ts'
 import { useRuler } from './Ruler.tsx'
+import { useEditor } from './Editor.tsx'
+import { drawing } from './editing.ts'
 import { useRegion } from './useRegion.ts'
 import { SegIO } from './SegIO.tsx'
 import { RegionAnalysis } from './RegionAnalysis.tsx'
@@ -243,7 +245,7 @@ export function App() {
         const i = diff.reduce((best, d, i) => (d < diff[best] - 1e-6 ? i : best), 0)
         saved.current = { world, index: i }
       }
-      if (tool === '定位') choose('调窗')
+      if (tool === '定位' || drawing(tool)) choose('调窗')
     } else if (flat && session && !session.signal.aborted) {
       if (tool === '调窗') choose('定位')
       const world = session.view.getCamera().focalPoint!
@@ -256,7 +258,8 @@ export function App() {
     function key(e: KeyboardEvent) {
       if (importer.current?.open) return
       if (e.key === 'Escape' && !e.isComposing && !e.defaultPrevented) {
-        if (region.reason) region.dismiss()
+        if (drawing(tool)) choose('定位')
+        else if (region.reason) region.dismiss()
         else if (ui.mobile && (left || right)) {
           ui.close()
           document
@@ -300,6 +303,10 @@ export function App() {
     showSlices()
     choose(next)
   }
+  const editor = useEditor(scene, region.region, region.replace, tool, (t) => {
+    selectMouse(t)
+    if (drawing(t)) ui.close()
+  })
   const calibrated =
     !!row && row.spacing.length === 2 && row.spacing.every((x) => Number.isFinite(x) && x > 0)
   const ruler = useRuler(
@@ -403,7 +410,7 @@ export function App() {
             const id = (event.target as HTMLElement).closest('.pane')?.id
             if (
               flat ||
-              (tool === '测量' && id !== 'vr') ||
+              ((tool === '测量' || drawing(tool)) && id !== 'vr') ||
               (event.target as HTMLElement).closest('button')
             )
               return
@@ -456,12 +463,17 @@ export function App() {
                     )}
                     {id === 'coronal' &&
                       projection !== 'MPR' &&
-                      (tool === '测量' || region.region.length > 0) && (
+                      (tool === '测量' || drawing(tool) || region.region.length > 0) && (
                         <button className="restore-slice" onClick={() => setProjection('MPR')}>
-                          {tool === '测量' ? '切回薄层测量' : '切回薄层看分割'}
+                          {tool === '测量'
+                            ? '切回薄层测量'
+                            : drawing(tool)
+                              ? '切回薄层绘制'
+                              : '切回薄层看分割'}
                         </button>
                       )}
                     {ruler.paint(id)}
+                    {editor.paint(id, id === 'coronal' && projection !== 'MPR')}
                   </>
                 )}
               />
@@ -543,6 +555,7 @@ export function App() {
                   replace={region.replace}
                   showSlices={showSlices}
                 />
+                {editor.panel}
                 {region.reason && <p className="reason">{region.reason}</p>}
               </section>
             )}

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react'
 import type { Scene, Plane, Probe, Point } from './volume.ts'
 import { cubicMillimeters, sectionAxis } from './grow.ts'
-import { attachLabelmap } from './labelmap.ts'
+import { attachLabelmap, updateLabelmap } from './labelmap.ts'
 export function Mask({
   points,
   plane,
@@ -13,7 +13,9 @@ export function Mask({
   scene: Scene
   probe: Probe
 }) {
-  useLayoutEffect(() => attachLabelmap(scene, plane, points), [scene, plane, points])
+  const filled = points.length > 0
+  useLayoutEffect(() => attachLabelmap(scene, plane, points), [scene, plane, filled])
+  useLayoutEffect(() => updateLabelmap(scene, points), [scene, points])
   const axis = sectionAxis(probe.normals[plane], scene.volume.direction)
   const counts = useMemo(() => {
     const slices: number[] = []

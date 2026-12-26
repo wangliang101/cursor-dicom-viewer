@@ -1,0 +1,56 @@
+#editor {
+  border-top: 1px solid var(--line);
+  padding-top: 11px;
+  margin-top: 13px;
+}
+#editor .edit-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin: 8px 0;
+}
+#editor button {
+  font-weight: 500;
+  line-height: 1.4;
+  border: 1px solid #344857;
+  background: #1b2b3b;
+  justify-content: center;
+  padding: 7px 2px;
+  font-size: 12px;
+}
+#editor button:hover:not(:disabled),
+#editor button[aria-pressed='true'],
+#editor button.grow-start {
+  color: var(--hi);
+  background: #133638;
+  border-color: #28736c;
+}
+#editor button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--hi);
+}
+#editor .gc-title {
+  margin: 14px 0 4px;
+  font-weight: 600;
+  font-size: 13px;
+}
+#editor small {
+  display: block;
+  line-height: 1.6;
+}
+#editor .drop-seed {
+  width: 100%;
+  margin-bottom: 6px;
+}
+#editor [role='status'] {
+  color: var(--hi);
+}
+.pane .stroke {
+  position: absolute;
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  cursor: crosshair;
+  touch-action: none;
+  opacity: 0.65;
+  z-index: 1;
+}

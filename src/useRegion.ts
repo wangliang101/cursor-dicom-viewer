@@ -90,7 +90,7 @@ export function useRegion(scene: Scene | undefined, demo: boolean, probe?: Probe
   }
   function change(n: number) {
     if (n === threshold) return
-    clear()
+    dismiss()
     setThreshold(n)
   }
   const reason = feedback?.failedAt ? feedback.message : ''

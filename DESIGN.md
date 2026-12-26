@@ -114,3 +114,7 @@ node -p "require('./node_modules/@cornerstonejs/tools/package.json').peerDepende
 ## DICOM SEG
 
 [分割交换](src/seg.ts)在 Worker 中按源 CT 的检查、参考系、序列、实例与逐帧几何验证 SEG。仅限原网格单段 1 位 BINARY、未压缩显式 VR 小端，文件至多 16 MiB。只从已知无损 CT 写出教学分割。文件包含可关联的 UID，导出前确认使用范围。详见[第 27 章](chapters/27.md)。
+
+## 交互式编辑
+
+[局部 GrowCut](src/editing.ts)在最多 41³ 个体素中传播强度，由 Worker 计算。正交薄层的笔画松手后提交，最多保存 10 次撤销，更新同一标签体的变化层。详见[第 28 章](chapters/28.md)。

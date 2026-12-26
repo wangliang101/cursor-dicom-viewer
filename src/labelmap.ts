@@ -39,7 +39,7 @@ function createLayer(scene: Scene, points: Point[]) {
       if (cache.getImageLoadObject(id)) cache.removeImageLoadObject(id)
   }
   scene.signal.addEventListener('abort', dispose, { once: true })
-  return (plane: Plane) => {
+  const attach = (plane: Plane) => {
     const view = scene.ortho(plane)
     const installing = new AbortController()
     // 5.29.8 的 addActors 会临时 resetCamera，再恢复视图。避免把这次内部
@@ -82,11 +82,36 @@ function createLayer(scene: Scene, points: Point[]) {
       else dispose()
     }
   }
+  let current = points
+  function update(next: Point[]) {
+    if (scene.signal.aborted || current === next || !next.length) return
+    const [w, h] = volume.dimensions
+    const key = ([x, y, z]: Point) => x + w * (y + h * z)
+    const previous = new Map(current.map((p) => [key(p), p]))
+    const dirty = new Set<number>()
+    function change(p: Point, value: number) {
+      volume.voxelManager!.setAtIJKPoint(p, value)
+      dirty.add(p[2])
+    }
+    for (const p of next) if (!previous.delete(key(p))) change(p, 1)
+    for (const p of previous.values()) change(p, 0)
+    current = next
+    if (!dirty.size) return
+    volume.modified()
+    segmentation.triggerSegmentationEvents.triggerSegmentationDataModified(segmentationId, [
+      ...dirty,
+    ])
+  }
+  return { attach, update }
+}
+
+export function updateLabelmap(scene: Scene, points: Point[]) {
+  layers.get(scene)?.update(points)
 }
 
 export function attachLabelmap(scene: Scene, plane: Plane, points: Point[]) {
   if (!points.length || scene.signal.aborted) return
   const attach = layers.get(scene) ?? createLayer(scene, points)
   layers.set(scene, attach)
-  return attach(plane)
+  return attach.attach(plane)
 }
