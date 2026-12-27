@@ -6,10 +6,10 @@ writeFileSync('artifacts/results.json', JSON.stringify({ passed: false, result: 
 const cases = readdirSync('tests/browser').filter((x) => /^\d\d\.mjs$/.test(x))
 if (lesson && !cases.includes(lesson + '.mjs')) throw Error('当前提交没有这一章，请使用两位章号')
 if (
-  cases.length !== 29 ||
+  cases.length !== 30 ||
   cases.sort().some((name, i) => name !== String(i + 1).padStart(2, '0') + '.mjs')
 )
-  throw Error('课程验收需要连续的 29 组用例')
+  throw Error('课程验收需要连续的 30 组用例')
 function run(...args) {
   const r = spawnSync(process.execPath, args, { stdio: 'inherit' })
   if (r.error) throw r.error

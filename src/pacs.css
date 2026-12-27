@@ -1,0 +1,92 @@
+.pacs {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.pacs label {
+  display: block;
+  color: #bdcedc;
+  min-width: 0;
+}
+.pacs p {
+  margin: 8px 0 12px;
+  color: #afbdcb;
+}
+.pacs input {
+  display: block;
+  width: 100%;
+  background: #08131e;
+  color: #f0f6ff;
+  border: 1px solid #40556a;
+  border-radius: 6px;
+  padding: 8px 9px;
+  font-size: 13px;
+  height: 36px;
+  min-width: 0;
+  color-scheme: dark;
+}
+.pacs .pacs-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.pacs .pacs-row button,
+.pacs-scroll button,
+.pacs-open {
+  justify-content: center;
+  border: 1px solid #40576c;
+  padding: 9px;
+  background: #1a2a39;
+  font-size: 13px;
+  gap: 6px;
+}
+.pacs-open {
+  width: 100%;
+  margin-top: 14px;
+}
+.pacs .pacs-row button:first-child,
+.pacs-scroll button[aria-pressed='true'] {
+  background: #123b39;
+  color: var(--hi);
+  border-color: #2d8278;
+}
+.pacs [role='status'],
+.pacs-results {
+  margin-top: 14px;
+}
+.pacs [role='status'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pacs [role='alert'] {
+  color: #ffac8d;
+  position: static;
+  transform: none;
+}
+.pacs-scroll {
+  margin-top: 6px;
+  margin-bottom: 10px;
+  max-height: 136px;
+  overflow: auto;
+}
+.pacs-scroll button {
+  width: 100%;
+  justify-content: space-between;
+  padding: 7px 10px;
+  margin-bottom: 3px;
+}
+.pacs-scroll span {
+  color: #a5b7c9;
+  font: 11px var(--mono);
+}
+.pacs button:hover:not(:disabled),
+.pacs-open:hover:not(:disabled) {
+  border-color: var(--hi);
+  color: var(--hi);
+}
+@media (max-width: 400px) {
+  .pacs .pacs-row {
+    grid-template-columns: 1fr;
+  }
+}

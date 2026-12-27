@@ -122,3 +122,7 @@ node -p "require('./node_modules/@cornerstonejs/tools/package.json').peerDepende
 ## 本地 NIfTI
 
 [单文件 NIfTI-1](src/nifti.ts)读取有物理空间定义的三维标量体，支持 8/16 位整数和 Float32，最多 33,554,432 个体素。核对仿射方向、单位与缩放后按 LPS 显示。此路径没有原 CT 的实例引用，关闭 SEG 交换。详见[第 29 章](chapters/29.md)。
+
+## DICOMweb 只读查询
+
+[DICOMweb](src/dicomweb.ts)只读经典 CT。QIDO-RS 先查检查、序列和实例目录，WADO-RS 最多并行读取三张。仅连接获授权的脱敏服务。请求会发送查询条件及可选 Bearer 令牌。没有写回、自动授权或后台代理。详见[第 30 章](chapters/30.md)。
