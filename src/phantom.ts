@@ -7,7 +7,7 @@ export const CT_STORAGE = '1.2.840.10008.5.1.4.1.1.2'
 const encoder = new TextEncoder()
 const uid = '2.25.1836450873264587699923148765'
 
-function field(tag: number, vr: string, value: string | number | Uint8Array<ArrayBuffer>) {
+export function field(tag: number, vr: string, value: string | number | Uint8Array<ArrayBuffer>) {
   // 仅实现这里使用的几种 Explicit VR Little Endian 数据类型
   let data: Uint8Array<ArrayBuffer>
   if (typeof value === 'number') {

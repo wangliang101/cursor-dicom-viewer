@@ -126,3 +126,7 @@ node -p "require('./node_modules/@cornerstonejs/tools/package.json').peerDepende
 ## DICOMweb 只读查询
 
 [DICOMweb](src/dicomweb.ts)只读经典 CT。QIDO-RS 先查检查、序列和实例目录，WADO-RS 最多并行读取三张。仅连接获授权的脱敏服务。请求会发送查询条件及可选 Bearer 令牌。没有写回、自动授权或后台代理。详见[第 30 章](chapters/30.md)。
+
+## PET / CT 融合
+
+[PET / CT](src/Fusion.tsx)要求同检查、同参考系并已对齐的经典静态或全身单帧 PT，未压缩小端。至多 512 张、96 MiB、16,777,216 个体素。WebGL 2 纹理在三窗复用，厚层暂停叠加。未实现配准或 SUV 换算。详见[第 31 章](chapters/31.md)。

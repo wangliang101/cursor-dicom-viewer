@@ -1,3 +1,4 @@
+import { useFusion } from './Fusion.tsx'
 import { useRef, useState, useEffect, useLayoutEffect } from 'react'
 import { Toolbar, layouts, type Layout } from './Toolbar.tsx'
 import { dot, normal } from './geometry.ts'
@@ -289,6 +290,13 @@ export function App() {
     return () => window.removeEventListener('keydown', key, true)
   })
   const row = rows[index]
+  const fusion = useFusion(
+    flat || current?.nifti ? undefined : scene,
+    current?.nifti ? undefined : current,
+    probe,
+    projection,
+    solo,
+  )
   const region = useRegion(
     scene,
     current?.demo === true,
@@ -484,6 +492,7 @@ export function App() {
                   </>
                 )}
               />
+              {fusion.layer}
               {quad && (
                 <div id="vr" className="pane">
                   <div ref={vrEl} className="canvas" />
@@ -530,6 +539,7 @@ export function App() {
                 marker={current?.demo ? () => scene.locate([-45, -12, 24]) : undefined}
               />
             )}
+            {fusion.panel}
             {scene && (
               <section id="region">
                 <h2>
