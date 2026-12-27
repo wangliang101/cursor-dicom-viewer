@@ -6,8 +6,33 @@ export default async function ({ page, wait, loc, click, txt, shot, assert }) {
   await wait(() => document.querySelector('#vr .canvas')?.dataset.quality === 'full')
   await click('定位标记球')
   await wait(() => document.querySelector('#ijk')?.textContent === '51 · 84 · 92')
+  // 统计入口在成功提示内，仅显示三秒。先监听，再发起真实的分割操作。
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const button = document.querySelector('#tool-notice .view-analysis')
+      if (!button) return
+      observer.disconnect()
+      function activate() {
+        if (!button.isConnected) return
+        const box = button.getBoundingClientRect()
+        const center = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        if (
+          button.textContent.trim() === '统计与导出' &&
+          !button.disabled &&
+          box.width &&
+          box.height &&
+          getComputedStyle(button).visibility === 'visible' &&
+          button.contains(center)
+        )
+          button.click()
+        else requestAnimationFrame(activate)
+      }
+      activate()
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+  })
   await click('分割')
-  await click('统计与导出')
+  // 校验焦点与导出结果。
   await wait(() => document.activeElement?.textContent === '统计 CSV')
   await wait(() => document.querySelector('#region-mean')?.textContent === '1400')
   assert.equal(await txt('#region-sd'), '0')

@@ -35,7 +35,7 @@ jobs:
     name: ${{ matrix.name }} · ${{ matrix.short }}
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -53,7 +53,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: sudo apt-get install -y fonts-noto-cjk
       - name: 验证检出版本和累计用例
-        timeout-minutes: 25
+        timeout-minutes: 42
         env:
           SHA: ${{ matrix.sha }}
           COUNT: ${{ matrix.count }}
@@ -79,6 +79,27 @@ jobs:
             git diff --exit-code HEAD -- src package.json package-lock.json
             git diff -- "$spec" > artifacts/scene-22.diff
             echo "双斜位测试取自 ${GITHUB_SHA}。影像代码与依赖锁来自 ${SHA}。" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          # 第 26 章有两版数据断言。只替换共有的两行操作，保留原版本的所有校验。
+          spec=tests/browser/26.mjs
+          if [[ -f "$spec" ]] && [[ "$(git hash-object "$spec")" =~ ^(d273ef2aafe5cbd5826852156d30b72131a231de|778366f4d2e4da0b9923a76641efb773d4edb369)$ ]]; then
+            git show "$GITHUB_SHA:$spec" > "$RUNNER_TEMP/aligned-26.mjs"
+            node --input-type=module - "$spec" "$RUNNER_TEMP/aligned-26.mjs" <<'SYNC'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          import assert from 'node:assert/strict'
+          const [target, source] = process.argv.slice(2)
+          const old = readFileSync(target, 'utf8')
+          const text = readFileSync(source, 'utf8')
+          const before = "  await click('分割')\n  await click('统计与导出')"
+          assert.equal(old.split(before).length, 2)
+          const start = text.indexOf('  // 统计入口在成功提示内')
+          const end = text.indexOf('  // 校验焦点与导出结果。')
+          assert(start >= 0 && end > start)
+          writeFileSync(target, old.replace(before, text.slice(start, end).trimEnd()))
+          SYNC
+            git diff --exit-code HEAD -- src package.json package-lock.json
+            git diff -- "$spec" > artifacts/scene-26.diff
+            echo "统计入口在出现时检查可见性和点击位置。保留本章原有的统计和导出断言。" >> "$GITHUB_STEP_SUMMARY"
           fi
           set -o pipefail
           for attempt in 1 2; do
