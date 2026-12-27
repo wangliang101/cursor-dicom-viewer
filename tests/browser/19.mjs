@@ -68,13 +68,45 @@ export default async function ({ page, loc, txt, click, loaded, shot, wait, asse
   for (const ok of [true, false]) {
     await input.setInputFiles(a)
     await wait(() => window.releaseRead !== undefined)
+    // 第二轮开始时，上一轮同名的 B 仍在显示。等到旧画布退出，才采集新 B。
+    const previous = await page.$('#stack canvas')
     await input.setInputFiles(b)
+    if (previous) {
+      await wait((old) => !old.isConnected, previous)
+      await previous.dispose()
+    }
     await ready('Phantom 2')
     await counts({ files: 1, views: 1, groups: 0, wheel: 1 })
-    const expected = await loaded('#stack canvas')
+    // 仍检查实际页面上明暗结构。比较像素时只读当前画布，排除浮层和页面合成。
+    await loaded('#stack canvas')
+    const stack = await loc('#stack canvas').elementHandle()
+    const capture = () =>
+      stack.evaluate((c) => {
+        if (!c.isConnected || !c.width || !c.height) throw Error('B 的画布已被替换')
+        const ctx = c.getContext('2d')
+        const current = ctx.getImageData(0, 0, c.width, c.height).data
+        const last = window.referenceB
+        if (!last) {
+          let bright = 0,
+            dark = 0
+          for (let i = 0; i < current.length; i += 4) {
+            if (current[i] < 24) dark++
+            if (current[i] > 130) bright++
+          }
+          if (bright <= 50 || dark <= 50) throw Error('B 缺少有效影像')
+          window.referenceB = { pixels: current, width: c.width, height: c.height }
+          return -1
+        }
+        window.referenceB = undefined
+        if (c.width !== last.width || c.height !== last.height) throw Error('B 的画布尺寸发生变化')
+        return current.findIndex((byte, i) => byte !== last.pixels[i])
+      })
+    await capture()
     await page.evaluate((ok) => window.releaseRead(ok), ok)
     await wait(() => !window.releaseRead)
-    assert(expected.equals(await loaded('#stack canvas')))
+    await loaded('#stack canvas')
+    assert.equal(await capture(), -1, '过期任务完成后，B 的 RGBA 像素发生变化')
+    await stack.dispose()
     assert.equal(await txt('.case b'), 'Phantom 2')
     assert.equal(await txt('#status'), '已就绪')
     assert.equal(await loc('[role=alert]').count(), 0)

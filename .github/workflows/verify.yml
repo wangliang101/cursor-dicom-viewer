@@ -62,6 +62,15 @@ jobs:
           test "$(git rev-parse HEAD)" = "$SHA"
           mkdir -p artifacts
           git log -1 --format='%H %aI %s' | tee artifacts/commit.txt
+          # 仅统一使用相同旧测试的版本，逐字节比较新序列的原始 RGBA。
+          spec=tests/browser/19.mjs
+          if [[ -f "$spec" && "$(git hash-object "$spec")" == dd4ff11fab1f4d5f30928483873932c3f741df4c ]]; then
+            git show "$GITHUB_SHA:$spec" > "$RUNNER_TEMP/aligned-19.mjs"
+            cp "$RUNNER_TEMP/aligned-19.mjs" "$spec"
+            git diff --exit-code HEAD -- src package.json package-lock.json
+            git diff -- "$spec" > artifacts/scene-19.diff
+            echo "迟到读取场景取自 ${GITHUB_SHA}，影像代码与锁文件保持历史版本。" >> "$GITHUB_STEP_SUMMARY"
+          fi
           # 仅对共享同一版双斜位场景的历史检出，统一在渲染提交后读取三窗。
           spec=tests/browser/22.mjs
           if [[ -f "$spec" && "$(git hash-object "$spec")" == df307ec481b43479b14af972d7aea0076bf83591 ]]; then
